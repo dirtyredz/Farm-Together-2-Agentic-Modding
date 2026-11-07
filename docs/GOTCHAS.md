@@ -24,8 +24,8 @@ Traps. Each: **trap -> why -> do instead.**
 - **Launching from the Steam Library.** -> BepInEx does not load. -> Launch the .exe.
 - **The game is IL2CPP (resolved 2026-11-06).** -> No `Managed\Assembly-CSharp.dll`; mods compile
   against `BepInEx\interop` (net6.0), which exists only after the first launch with BepInEx
-  installed and takes minutes to generate: give `run-test.ps1 -Seconds` 420+ the first time, or the
-  game is killed mid-generation.
+  installed. Generation took under a minute on build-host (be.793, 113 DLLs), but give the first `run-test.ps1 -Seconds` 120+ so the
+  game is not killed mid-generation. Note: FarmTogether2.exe can relaunch itself, so `game exited early` in session.log does not mean the game is gone; check for a leftover process on build-host.
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
 ## Environment

@@ -2,7 +2,7 @@
 id: dk-e1dcb3b3
 type: task
 created: 2026-11-06
-status: wip
+status: done
 since: 2026-11-06
 area: build-host
 priority: P1
