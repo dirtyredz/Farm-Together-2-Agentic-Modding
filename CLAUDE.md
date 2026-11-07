@@ -21,4 +21,6 @@ The five `FT2 *` tasks on build-host (Console Handback, Console To maintainer, C
 Console Prep RDP) were registered directly with `Register-ScheduledTask`, not through Command
 Deck's schedule tool, because Command Deck cannot manage Task Scheduler on build-host yet (its discovery
 reports `build-host` as `SCHEDULE_UNAVAILABLE`). Owner wants them moved into Command Deck once it can;
-until then, change them only via `scripts/build-host/` and keep this note current.
+until then, change them only via `scripts/build-host/` and keep this note current. Tracked in
+command-deck as dk-e751d169 (build-host never provisioned; boot/session triggers + SYSTEM principal
+not yet expressible). When it lands, migrate via Command Deck adoption (export by exact task path).
