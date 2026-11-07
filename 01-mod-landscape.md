@@ -8,8 +8,7 @@ Snapshot taken **2026-11-06**. Steam app ID **2418520**. Re-check before relying
   developers.
 - **No Vortex extension** exists for FT2 (checked 2026-11-06). Mods are installed by hand. Building
   one is tracked in Docket (`dk list`); the Moonlight Peaks extension is the template.
-- **Loader: BepInEx 6.** Whether the game build is IL2CPP or Mono is not yet checked here (needs the
-  game installed; see the TODO in `tools/Directory.Build.props`).
+- **Loader: BepInEx 6, IL2CPP.** The game is IL2CPP (Unity 2022.3.62, verified 2026-11-06); mods target net6.0 against `BepInEx/interop`. See `tools/Directory.Build.props`.
 - The game **must be launched from its .exe**, not from the Steam Library, or BepInEx does not load.
   See [02-installing-mods.md](02-installing-mods.md).
 

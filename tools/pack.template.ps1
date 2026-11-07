@@ -43,7 +43,7 @@ Write-Host "Packing $displayName $version"
 dotnet build $project.FullName -c Release -p:SkipDeploy=true
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 
-# TODO: target framework depends on BepInEx 6 flavour (IL2CPP net6.0 vs Mono netstandard2.1); see Directory.Build.props.
+# The game is IL2CPP, so mods build for net6.0 (see Directory.Build.props); the DLL lands under bin/Release/net6.0.
 $dll = @(Get-ChildItem -Path (Join-Path $modRoot 'src\bin\Release') -Filter "$modName.dll" -File -Recurse | Select-Object -First 1 -ExpandProperty FullName)[0]
 if (-not $dll) { throw "Built DLL not found under src\bin\Release" }
 

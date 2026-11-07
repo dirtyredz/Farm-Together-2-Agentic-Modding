@@ -7,10 +7,10 @@ Vortex extension for FT2, so this is manual.
 
 1. Find the game folder: Steam -> Farm Together 2 -> Manage -> Browse local files. On build-host this is
    `G:\SteamLibrary\steamapps\common\Farm Together 2`.
-2. Download BepInEx 6 (Windows x64) matching the game's runtime. **Which build to pick depends on
-   whether the game is IL2CPP or Mono - not yet verified** (needs the install; check for
-   `GameAssembly.dll` + `il2cpp_data` = IL2CPP, or `Farm Together 2_Data\Managed\Assembly-CSharp.dll`
-   = Mono). TODO: record the answer here and in `tools/Directory.Build.props`.
+2. Download BepInEx 6 **bleeding edge, Unity IL2CPP, win-x64** from builds.bepinex.dev (the game is IL2CPP,
+   verified 2026-11-06: `GameAssembly.dll` + `il2cpp_data`, no `Managed`). Installed on build-host: build 793
+   (`6.0.0-be.793+dbc82f0`). On build-host,
+   `tools/build-host/install-bepinex.ps1` does the download and extract.
 3. Extract the zip into the game folder so `BepInEx\` and the loader files sit beside the .exe.
 
 ## 2. Launch from the .exe

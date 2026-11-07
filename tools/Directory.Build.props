@@ -3,16 +3,16 @@
   <!--
     Shared by every mod under mods/ (byte-identical copy at each mod root, see sync-mod-files.ps1).
 
-    TODO(unknown until the game is installed): Farm Together 2 uses BepInEx 6. Check
-    <game>\BepInEx\ for `interop\` (IL2CPP: references come from BepInEx\interop, target is
-    net6.0) versus `<game>\Farm Together 2_Data\Managed\` containing Assembly-CSharp.dll (Mono:
-    references come from Managed, target is netstandard2.1). Until then the reference paths below are
-    the Mono guess and the IL2CPP path is listed beside it. Fix both here once, then run
-    tools/sync-mod-files.ps1.
+    The game is IL2CPP (verified 2026-11-06: GameAssembly.dll + il2cpp_data, Unity 2022.3.62). Loader:
+    BepInEx 6 bleeding edge Unity.IL2CPP win-x64 (build 793 installed on build-host). Mods target net6.0 and
+    reference the generated interop assemblies in <game>\BepInEx\interop plus <game>\BepInEx\core.
+    interop\ only exists after the game has been launched once with BepInEx installed
+    (tools/build-host/install-bepinex.ps1, then tools/build-host/run-test.ps1). Per-mod csproj sets
+    <TargetFramework>net6.0</TargetFramework> and references the DLLs via the properties below.
+    Edit here once, then run tools/sync-mod-files.ps1.
   -->
   <PropertyGroup>
     <FarmTogether2GamePath Condition="'$(FarmTogether2GamePath)' == ''">G:\SteamLibrary\steamapps\common\Farm Together 2</FarmTogether2GamePath>
-    <FarmTogether2ManagedPath>$(FarmTogether2GamePath)\Farm Together 2_Data\Managed</FarmTogether2ManagedPath>
     <FarmTogether2InteropPath>$(FarmTogether2GamePath)\BepInEx\interop</FarmTogether2InteropPath>
     <FarmTogether2BepInExCorePath>$(FarmTogether2GamePath)\BepInEx\core</FarmTogether2BepInExCorePath>
     <FarmTogether2PluginDeployPath>$(FarmTogether2GamePath)\BepInEx\plugins\FarmTogether2Mods</FarmTogether2PluginDeployPath>

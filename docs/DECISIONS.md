@@ -2,6 +2,14 @@
 
 Choices worth not re-litigating, newest first.
 
+## 2026-11-06 - Toolchain: BepInEx 6 bleeding edge, Unity IL2CPP win-x64 (be.793)
+
+**Decision:** The game is IL2CPP (GameAssembly.dll + il2cpp_data, Unity 2022.3.62), so the loader is
+BepInEx 6 bleeding edge `Unity.IL2CPP-win-x64`, build 793 (`6.0.0-be.793+dbc82f0`) installed on build-host by
+`tools/build-host/install-bepinex.ps1`. Mods target net6.0 and reference `BepInEx\interop` + `BepInEx\core`.
+**Why:** it is the only BepInEx 6 flavour that works on IL2CPP; no stable 6.x release exists, so
+bleeding edge is the supported route. **Rejected:** BepInEx 5 / Mono builds (no Managed assemblies).
+
 ## 2026-11-06 - build-host rig: one config, one session parser, honest folder split
 
 **Decision:** `tools/build-host/rig.config.psd1` is the single rig contract (host, accounts, game path, the five

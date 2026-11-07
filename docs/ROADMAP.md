@@ -2,9 +2,9 @@
 
 Phase plan. Work items live in Docket (`dk list`).
 
-1. **Install the game on build-host** (owner step) and first `run-test.ps1` against the real game.
-2. **Pin the toolchain**: IL2CPP vs Mono, BepInEx 6 build, update `tools/Directory.Build.props`
-   and guide 02, then `tools/sync-mod-files.ps1`.
+1. ~~**Install the game on build-host**~~ done 2026-11-06 (owner step).
+2. ~~**Pin the toolchain**~~ resolved 2026-11-06: IL2CPP, BepInEx 6 be.793 (`tools/build-host/install-bepinex.ps1`),
+   props and guides updated (dk-e1dcb3b3).
 3. **First mod**: sell-price multiplier (needs a decompile pass to find the sell code; add the
    guides 03-05 equivalents when they are real).
 4. **Vortex extension** for FT2, from the Moonlight Peaks extension.

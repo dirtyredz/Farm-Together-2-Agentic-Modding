@@ -10,7 +10,8 @@ Updated 2026-11-06.
 | **build-host** (`ssh build-host`, localhost) | Spare LAN PC. Runs FT2 unattended for tests; also hosts the `cd-ci` CI runner. |
 
 The game is expected on build-host at `G:\SteamLibrary\steamapps\common\Farm Together 2` (owner step, see
-`dk list`). Until then `run-test.ps1` can only do its `-DryRun` checks.
+`dk list`). BepInEx 6 IL2CPP (be.793) is installed there by `tools/build-host/install-bepinex.ps1` (re-runnable;
+the zip is cached in `G:\farm-together-2-ci\downloads`).
 
 ## How the rig works
 

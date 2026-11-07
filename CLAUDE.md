@@ -9,7 +9,7 @@ How to work in this repo. Orientation lives in the doc set - read those, don't d
 - **[docs/DECISIONS.md](docs/DECISIONS.md) / [FEATURES.md](docs/FEATURES.md) /
   [ROADMAP.md](docs/ROADMAP.md) / work items (`dk list`) / [GOTCHAS.md](docs/GOTCHAS.md)**
 
-Farm Together 2: Steam app 2418520, Unity, BepInEx 6 (IL2CPP vs Mono not yet known - see GOTCHAS).
+Farm Together 2: Steam app 2418520, Unity, BepInEx 6 (IL2CPP, Unity 2022.3.62, BepInEx 6 be.793).
 Local only for now: no GitHub remote yet (proposed private `dirtyredz/Farm-Together-2-Agentic-Modding`).
 
 ## This is a multi-repo workspace

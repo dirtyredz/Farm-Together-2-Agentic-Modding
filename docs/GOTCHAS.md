@@ -22,8 +22,10 @@ Traps. Each: **trap -> why -> do instead.**
 ## Game / modding
 
 - **Launching from the Steam Library.** -> BepInEx does not load. -> Launch the .exe.
-- **IL2CPP vs Mono is unverified.** -> It decides reference paths and target framework. -> Check once
-  the game is installed on build-host (TODO in `tools/Directory.Build.props`).
+- **The game is IL2CPP (resolved 2026-11-06).** -> No `Managed\Assembly-CSharp.dll`; mods compile
+  against `BepInEx\interop` (net6.0), which exists only after the first launch with BepInEx
+  installed and takes minutes to generate: give `run-test.ps1 -Seconds` 420+ the first time, or the
+  game is killed mid-generation.
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
 ## Environment
