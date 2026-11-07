@@ -31,4 +31,5 @@ The build-host-side sources are `tools/build-host/remote/` (flattened into `G:/f
 ## External interfaces
 
 - `ssh build-host` (key-based), `scp` for scripts (command lines cap at ~8 KB).
-- Steam (game install), Nexus Mods (distribution, no Vortex extension yet).
+- Steam (game install), Nexus Mods (distribution).
+- Vortex extension: repo `mods/FarmTogether2Vortex` -> `pack.ps1` archive -> (a) `tools/build-host/deploy-vortex-extension.ps1` to build-host's Vortex for testing, (b) Nexus `site` upload via the `nexus-publish` skill -> Vortex manifest.

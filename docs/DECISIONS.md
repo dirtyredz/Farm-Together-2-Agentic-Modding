@@ -2,7 +2,13 @@
 
 Choices worth not re-litigating, newest first.
 
-## 2026-11-06 - Vortex extension: hand-written plain JS under tools/vortex/
+## 2026-11-07 - Vortex extension: own public repo, info.json version, NEXUS.md page source, Chrome publishing
+
+**Decision:** The extension moved out of `tools/vortex/farmtogether2/` into its own public repo `dirtyredz/FarmTogether2Vortex`, checked out at `mods/FarmTogether2Vortex/` (history kept via `git subtree split`). `info.json` is the sole version source and starts at 0.1.0 (an exception to the mods' 1.0.0 convention). `NEXUS.md` is the page source; `nexus-paste.md` (BBCode) is generated from it and committed, deliberately unlike Moonlight Peaks where the live page is authoritative. Publishing drives the owner's logged-in Chrome via the repo's `nexus-publish` skill: no Nexus credentials stored, no upload-API interception.
+**Why:** a repo under `tools/` cannot be cloned or published standalone; the extension needs its own release cycle, tests and Nexus page.
+**Rejected:** keeping it under `tools/`; a git submodule; Moonlight Peaks' live-page-as-source.
+
+## 2026-11-06 - Vortex extension: hand-written plain JS under tools/vortex/ (Superseded 2026-11-07: moved to its own repo.)
 
 **Decision:** The FT2 Vortex extension is source in `tools/vortex/farmtogether2/` (game id `farmtogether2`, Steam 2418520, `FarmTogether2.exe`), deployed to build-host's Vortex plugins folder by `tools/build-host/deploy-vortex-extension.ps1`. Three installer rules (BepInEx loader pack, zip with a `BepInEx/` tree, plain DLL zip -> `BepInEx/plugins`) and two mod types (`farmtogether2-root`, `farmtogether2-plugins`). The planning logic is pure (`installers.js`) with a node test.
 **Why:** the Moonlight Peaks extension is the official Nexus build (mod 2027, v1.0.3), a GDL-generated webpack bundle whose source is not ours; it declares no BepInEx dependency and offers no IL2CPP/BepInEx 6 setting, just a `BepInEx/` rule and a root rule. Re-deriving a small readable extension beats patching a minified bundle, and adds the plain-DLL rule it lacks.

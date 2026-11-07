@@ -10,7 +10,7 @@ How to work in this repo. Orientation lives in the doc set - read those, don't d
   [ROADMAP.md](docs/ROADMAP.md) / work items (`dk list`) / [GOTCHAS.md](docs/GOTCHAS.md)**
 
 Farm Together 2: Steam app 2418520, Unity, BepInEx 6 (IL2CPP, Unity 2022.3.62, BepInEx 6 be.793).
-Local only for now: no GitHub remote yet (proposed private `dirtyredz/Farm-Together-2-Agentic-Modding`).
+Root remote: `origin` https://github.com/dirtyredz/Farm-Together-2-Agentic-Modding.git.
 
 ## This is a multi-repo workspace
 
@@ -36,6 +36,7 @@ Scope every sweep with `git ls-files --cached --others --exclude-standard` - it 
   game-type dependency, not role: code that reads or intercepts live game types goes in `src/game/`;
   `src/core/` stays free of game types. Never `src/<ModName>/`. Docs + `pack.ps1` at the mod root.
   Namespaces stay flat (`namespace <ModName>`). Each mod's STRUCTURE.md declares this as `## Layout`.
+- **Vortex extension** (`mods/FarmTogether2Vortex`, JS, own public repo) versions from its `info.json`, not a csproj, and follows its own `RELEASING.md`. The csproj rule above is for C# mods only.
 - **Shared mod files** (`pack.ps1`, `Directory.Build.props`) are canonical in `tools/` and copied
   byte-identical into every mod by `tools/sync-mod-files.ps1`. Edit the canonical, then sync.
 - **Never publish** `save-backup-*/`, `dist/`, `bin/`, `obj/`, or decompiled game code.

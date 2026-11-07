@@ -140,8 +140,8 @@ terms before copying.
 Does an FT2 extension already exist? **No public one.** A name-wildcard search of Nexus's `site`
 domain (where Vortex extensions live) for "Farm Together" and "Together" returned only
 "Supermarket Together Extension"; the same search finds the Moonlight Peaks extension (site mod 2027,
-NexusMods, 2042 downloads), so the search works. Our own is at `tools/vortex/farmtogether2/` and has
-been verified on build-host only (see DECISIONS.md). Because Vortex shows one extension per game (the one
+NexusMods, 2042 downloads), so the search works. Our own is the public repo
+`dirtyredz/FarmTogether2Vortex` (checked out at `mods/FarmTogether2Vortex/`), verified on build-host (see DECISIONS.md). Because Vortex shows one extension per game (the one
 with the most endorsements), publishing first is not locked in by anyone else.
 
 **Process (current Vortex wiki, "How to package a game extension" and "How to submit a game
@@ -173,15 +173,10 @@ upload is not picked up after a few hours, ask in the Vortex Discord.
 | Item | Requirement |
 |---|---|
 | `info.json` | `name` (the game's name as on Nexus; never contains a version; do not change later), `author`, `version` (semver, start `0.1.0`; below 1.0.0 shows as Beta), `description` (shown in Vortex's Extensions dialog), `gameId` (numeric Nexus game id; required for new extensions). FT2 = **7911** |
-| `gameart.png` | **640 x 360 px** (16:9), PNG, max 1 MB, readable on a dark background, **no text** (Vortex overlays the name). Use the same image as the Nexus game art |
+| `gameart.png` | **640 x 360 px** (16:9), PNG, max 1 MB, readable on a dark background, **no text** (Vortex overlays the name). The Vortex tile must be 640x360 and text-free; this is a different requirement from the Nexus page images, so it need not be the same image |
 | `index.js` | Entry point; use paths relative to the game folder; create folders yourself (`fs.ensureDirWritableAsync` in setup) |
 
-**Gaps in our current extension** (`tools/vortex/farmtogether2/`, read only, not changed here):
-`info.json` has no `gameId` (should be 7911) and the folder has no `gameart.png`; its `name` is
-"Farm Together 2 Support for Vortex" while the wiki wants the game's name as on Nexus. The `"type":"game"`
-field is not in the documented list. Moonlight Peaks' official `info.json` is the example to copy;
-check it before upload. Also run the wiki's test checklist (clean install on another machine by
-extracting into `%APPDATA%\Vortex\Plugins`, the most popular Nexus mods from section 2).
+**Status** (2026-11-07): the gaps found earlier are fixed in `mods/FarmTogether2Vortex/`: `gameId` 7911, `name` "Farm Together 2", and a 640x360 `gameart.png` added. `"type": "game"` is kept because the official Moonlight Peaks extension carries it. The publishing process now lives in that repo's `RELEASING.md` and `nexus-publish` skill.
 
 **Sources**
 

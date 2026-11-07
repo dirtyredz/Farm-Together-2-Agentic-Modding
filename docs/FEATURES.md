@@ -10,7 +10,7 @@ Capability inventory. Status: done / partial / planned.
 | Unattended FT2 test run (screenshot + BepInEx log) | done, untested against the real game (not installed on build-host yet) | `tools/build-host/run-test.ps1` |
 | Cross-mod shared files + drift check + status dashboard | adapted from Moonlight Peaks, unverified | `tools/*.ps1` |
 | Mod index | empty | `README.md` |
-| Vortex extension for FT2 | planned | `dk list` |
+| Vortex extension for FT2 | built, verified on build-host; packaged 0.1.0; Nexus publish pending | `mods/FarmTogether2Vortex` |
 
 ## Mods
 

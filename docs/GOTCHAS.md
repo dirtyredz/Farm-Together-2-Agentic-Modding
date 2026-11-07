@@ -29,6 +29,10 @@ Traps. Each: **trap -> why -> do instead.**
 - **Vortex cannot install BepInEx 6 IL2CPP for us.** -> Vortex core has no BepInEx support, and the Moonlight Peaks extension (our template) declares no BepInEx dependency or IL2CPP setting; it only places zips. -> BepInEx is installed by `tools/build-host/install-bepinex.ps1`. The FT2 extension also accepts a BepInEx loader pack zip (doorstop_config.ini) and installs it to the game root, but that is a convenience, not a managed dependency.
 - **Vortex extension on build-host loads only after a Vortex restart**, and build-host's Vortex runs as maintainer (`%APPDATA%` = `~\AppData\Roaming`). `deploy-vortex-extension.ps1` replaces only `plugins\farmtogether2`.
 - **Vortex deploys FT2 mods as symlinks, not hardlinks.** -> Its staging folder is on C: (`%APPDATA%\Vortex\farmtogether2\mods`) and the game is on G:, so hardlinks are impossible; Vortex picked Symlink Deployment (verified 2026-11-07: both test DLLs appeared in `BepInEx\plugins` as symlinks). -> If a plugin ever fails to load only when installed via Vortex, suspect the symlink first.
+- **deploy-vortex-extension.ps1 needs the child checkout.** -> It packs `mods/FarmTogether2Vortex` (or `-ExtensionRoot`), and in a linked worktree `mods/` is empty. -> Pass `-ExtensionRoot`, or clone the repo into `mods/`.
+- **The Nexus category is on the `site` domain.** -> Modding Tools > Vortex Extensions is a different id space from the `info.json` `gameId` 7911 (FT2's game domain id). -> Do not mix them up when filling the upload form.
+- **Keep exactly one Main file on the extension page.** -> An update replaces/archives the previous Main file. -> Upload each new version as the sole active Main file.
+- **`run-test.ps1` screenshots are not usable as gameart.** -> They show the title screen and desktop UI, not a clean farm scene. -> The art came from Steam's library hero image (640x360 crop).
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
 ## Environment

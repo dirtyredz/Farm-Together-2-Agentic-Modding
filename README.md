@@ -15,6 +15,14 @@ repo, and one standalone repo per mod under `mods/` (gitignored here).
 | [06-resources.md](06-resources.md) | Catalogue of every FT2 mod (Nexus, GitHub), gaps, and how to publish a Vortex extension |
 | [07-our-setup.md](07-our-setup.md) | **Start here** - the build-host test rig, RDP, `run-test.ps1` |
 
+**Vortex extension (not a C# mod):** [FarmTogether2Vortex](https://github.com/dirtyredz/FarmTogether2Vortex) (public repo), checked out at `mods/FarmTogether2Vortex/`. Not yet published on Nexus.
+
+```
+git clone https://github.com/dirtyredz/FarmTogether2Vortex.git mods/FarmTogether2Vortex
+powershell -NoProfile -ExecutionPolicy Bypass -File mods\FarmTogether2Vortex\pack.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-host\deploy-vortex-extension.ps1
+```
+
 Guides 03-05 and 08+ are not written yet (numbering mirrors the Moonlight Peaks workspace; add them as
 the content becomes real). Orientation: [STRUCTURE.md](STRUCTURE.md), [docs/](docs/), `dk list`.
 

@@ -1,4 +1,4 @@
-# Each mod under mods/ is its own git repo, tracked separately on GitHub.
+# Each mod, and the standalone Vortex extension, under mods/ is its own git repo, tracked separately on GitHub.
 # This root repo only tracks the shared instructions and the mod index in README.md.
 mods/
 
