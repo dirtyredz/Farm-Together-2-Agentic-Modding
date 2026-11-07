@@ -1,18 +1,40 @@
-# farm-together-2-mods
+# Farm Together 2 Modding Notes
 
-Mods for Farm Together 2 (Steam app 2418520, Unity, BepInEx 6) plus the build-host test rig that runs the
-game unattended. Game and tests run on build-host (LAN PC, `ssh build-host`), time-sharing its single console with
-the CI account `cd-ci`.
+Working notes, shared tooling and the mod index for modding Farm Together 2 (Steam app 2418520,
+Unity, BepInEx 6), plus the build-host test rig that runs the game unattended. Two layers of git: this root
+repo, and one standalone repo per mod under `mods/` (gitignored here).
+
+**Snapshot date:** 2026-11-06. No mods built yet.
+
+## Contents
+
+| File | What's in it |
+|---|---|
+| [01-mod-landscape.md](01-mod-landscape.md) | The FT2 mod scene: no official support, no Vortex extension, what exists on Nexus |
+| [02-installing-mods.md](02-installing-mods.md) | Manual BepInEx 6 install; launch from the .exe |
+| [07-our-setup.md](07-our-setup.md) | **Start here** - the build-host test rig, RDP, `run-test.ps1` |
+
+Guides 03-06 and 08+ are not written yet (numbering mirrors the Moonlight Peaks workspace; add them as
+the content becomes real). Orientation: [STRUCTURE.md](STRUCTURE.md), [docs/](docs/), `dk list`.
+
+## Mod index
+
+| Mod | Version | What it does | Repo |
+|---|---|---|---|
+| _(none yet)_ | | | |
+
+First idea: a sell-price multiplier (see `dk list`).
 
 ## Connect to build-host (owner)
-Double-click `connect/build-host.rdp` (also on the desktop as "build-host (maintainer).rdp"), or in the Windows App add a
-PC `localhost`, user `build-host\maintainer`. The password is saved in Windows Credential Manager
+
+Double-click `tools/build-host/build-host.rdp` (also on the desktop as "build-host (maintainer).rdp"), or in the Windows App add
+a PC `localhost`, user `build-host\maintainer`. The password is saved in Windows Credential Manager
 (`TERMSRV/localhost`) and in `%USERPROFILE%\.build-host-maintainer-rdp.xml` (DPAPI, this user/PC only).
 Closing the RDP window gives the console back to `cd-ci` within seconds; do not sign out of maintainer.
 
-## Scripts (`scripts/build-host/`, run from any directory; each logs to `.tmp/` and ends OK/FAILED)
-- `setup-rdp.ps1`   enable RDP, set maintainer's password, save it here. `-DryRun`, `-RotatePassword`.
-- `deploy.ps1`      copy build-host-side scripts to `G:\farm-together-2-ci\` and register the SYSTEM tasks.
-- `run-test.ps1`    one unattended game run; results in `.tmp/test-runs/<timestamp>/`. `-DryRun` = checks only.
+## Tools (`tools/`, run from any directory; build-host scripts log to `.tmp/` and end OK/FAILED)
 
-How it works and gotchas: `CLAUDE.md`, `scripts/build-host/build-host-README.md`.
+- `build-host/setup-rdp.ps1`  enable RDP, set maintainer's password, save it here. `-DryRun`, `-RotatePassword`.
+- `build-host/deploy.ps1`     copy build-host-side scripts to `G:\farm-together-2-ci\` and register the SYSTEM tasks.
+- `build-host/run-test.ps1`   one unattended game run; results in `.tmp/test-runs/<timestamp>/`. `-DryRun` = checks only.
+- `sync-mod-files.ps1`, `status-mods.ps1`, `pack.template.ps1`, `Directory.Build.props`: cross-mod tooling.

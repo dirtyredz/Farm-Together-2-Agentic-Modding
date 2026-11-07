@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Template version: 1.0.0 (bump on any API change; copies record the version they came from).
-  Canonical copy: ~/.claude/templates/scripts/owner-run.ps1. Copy verbatim into scripts/owner/ (or the
+  Canonical copy: ~/.claude/templates/scripts/owner-run.ps1. Copy verbatim into tools/lib/ (or the
   repo's declared scripts home); extend through your own scripts, not by editing the copy.
 
   Responsibilities: repo root found from $PSScriptRoot (walks up to the nearest .git or package.json,

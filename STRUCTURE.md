@@ -1,0 +1,50 @@
+# STRUCTURE - Farm Together 2 workspace
+
+<!-- Last full review: never -->
+
+Where things live in the **root repo** and how the workspace is shaped. The root is a
+notes/knowledge base + cross-mod tooling + the build-host test rig; the mods are separate nested git repos
+under `mods/` that it does not track. Pairs with [README.md](README.md) and the [docs/](docs/) set.
+
+## Overview
+
+Two layers of git:
+
+- **Root repo** (this one): numbered guides (`01`, `02`, `07` so far), the doc set, `README` (mod
+  index), `LICENSE`, and `tools/`. Renamed from `farm-together-2-mods` on 2026-11-06.
+- **Nested mod repos** under `mods/<Name>/`: none yet. Each will be standalone with its own release
+  process; `git ls-files` here never descends into them.
+
+Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` (build-host run logs).
+
+## Layout
+
+- `tools/` - cross-mod PowerShell tooling and the canonical shared mod files
+- `tools/build-host/` - the build-host RDP + unattended-test rig (build-host side, plus the build-host-side scripts it deploys)
+- `tools/lib/` - shared script plumbing (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
+
+The numbered `NN-*.md` guides sit flat at the root on purpose (root is for configuration and docs).
+
+## Components (root repo)
+
+| Component | Responsibility | Key files | Seam |
+|---|---|---|---|
+| Guides | Mod scene, install, our setup | `01`, `02`, `07` | add `NN-*.md` + a README Contents row |
+| Cross-mod tooling | Canonical shared mod files, drift check, status | `tools/pack.template.ps1`, `tools/Directory.Build.props`, `tools/sync-mod-files.ps1`, `tools/status-mods.ps1` | edit canonical, re-run sync |
+| build-host test rig | RDP access, console time-share with `cd-ci`, unattended game run | `tools/build-host/*.ps1`, `tools/build-host/remote/` | `deploy.ps1` pushes build-host-side files |
+| Repo meta | How to work here | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `docket.json` | |
+
+## Conventions
+
+- Mod layout, versioning and commit identity: [CLAUDE.md](CLAUDE.md).
+- Scripts resolve paths from their own location, log to `.tmp/`, and end with OK/FAILED.
+
+## Structural debt
+
+- `tools/Directory.Build.props` and `tools/pack.template.ps1` are Moonlight Peaks derivatives with
+  an unresolved IL2CPP vs Mono question (TODO inside); unverified until the game is installed and a
+  first mod builds.
+- `tools/build-host/` mixes build-host-side and build-host-side scripts (the latter in `remote/` plus the ft2-*,
+  console-switch and rdp-watcher scripts that `deploy.ps1` copies). Acceptable at this size.
+
+_Living doc - refresh with /project-docs when it drifts._

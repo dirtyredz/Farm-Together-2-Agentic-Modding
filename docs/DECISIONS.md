@@ -1,0 +1,24 @@
+# DECISIONS
+
+Choices worth not re-litigating, newest first.
+
+## 2026-11-06 - Reshape to the Moonlight Peaks two-layer workspace
+
+**Decision:** Repo renamed `farm-together-2-mods` -> `Farm Together 2` (history kept). Root holds
+numbered guides, the doc set and `tools/`; each mod will be its own nested repo under gitignored
+`mods/`. The build-host rig moved `scripts/build-host` -> `tools/build-host`, `scripts/lib` -> `tools/lib`;
+`connect/build-host.rdp` -> `tools/build-host/build-host.rdp`. Shared mod files copied from Moonlight Peaks and adapted.
+**Why:** the owner's established pattern; one place for cross-mod knowledge and tooling.
+**Rejected:** a single mono-repo of mods (breaks per-mod release/Nexus flow). Proposed remote:
+private `dirtyredz/Farm-Together-2-Agentic-Modding` (not created yet).
+
+## 2026-11-06 - build-host scheduled tasks registered directly, pending Command Deck
+
+**Decision:** The five `FT2 *` tasks use `Register-ScheduledTask` on build-host, an exception to "schedules
+go through Command Deck". **Why:** Command Deck cannot manage build-host's Task Scheduler yet
+(dk-e751d169). Migrate when it can; see the work item and CLAUDE.md.
+
+## 2026-11-06 - Tests launch the game .exe, not Steam
+
+**Decision:** `run-test.ps1` starts the .exe directly. **Why:** the Steam Library launch does not
+load BepInEx.

@@ -1,7 +1,7 @@
 # G:\farm-together-2-ci (build-host)
 
 Farm Together 2 unattended-test support. Deployed by `scripts\build-host\deploy.ps1` from the
-farm-together-2-mods repo on build-host (do not edit here; redeploy).
+Farm Together 2 workspace repo on build-host (do not edit here; redeploy).
 
 build-host has one console. `cd-ci` (GitHub runner CI account, protected, Autologon) owns it by default.
 `maintainer` takes it only for RDP or a test run; the console is always handed back to `cd-ci`.
