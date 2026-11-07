@@ -10,11 +10,12 @@ under `mods/` that it does not track. Pairs with [README.md](README.md) and the 
 
 Two layers of git:
 
-- **Root repo** (this one): numbered guides (`01`, `02`, `07` so far), the doc set, `README` (mod
+- **Root repo** (this one): numbered guides (`01`, `02`, `07`, `09` so far), the doc set, `README` (mod
   index), `LICENSE`, and `tools/`. Renamed from `farm-together-2-mods` on 2026-11-06.
-- **Nested mod repos** under `mods/<Name>/`: `mods/FarmTogether2Vortex/` (the Vortex extension, JS,
-  public repo `dirtyredz/FarmTogether2Vortex`; `tools/status-mods.ps1` and `tools/sync-mod-files.ps1`
-  skip it). Each is standalone with its own release process; `git ls-files` here never descends into them.
+- **Nested mod repos** under `mods/<Name>/`: `ClickToChoose` (C# mod, local only, no remote) and
+  `FarmTogether2Vortex` (the Vortex extension, JS, public repo `dirtyredz/FarmTogether2Vortex`;
+  `tools/status-mods.ps1` and `tools/sync-mod-files.ps1` skip it). Each is standalone with its own
+  release process; `git ls-files` here never descends into them.
 
 Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` (build-host run logs).
 
@@ -22,6 +23,7 @@ Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` 
 
 - `tools/` - cross-mod PowerShell tooling and the canonical shared mod files
 - `tools/build-host/` - build-host-side build-host entry points (`run-test`, `deploy`, `setup-rdp`, `install-bepinex`, `deploy-vortex-extension`), `rig.config.psd1` (the rig contract), `rig.ps1` (loader), `build-host.rdp`
+- `tools/get-game-reference.ps1` - copies BepInEx interop + core DLLs from build-host to `.tmp/game-ref` (git-ignored) for local mod builds
 - `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, ft2-game-session, ft2-test-remote, install-tasks, setup-rdp-remote, `sessions.ps1`, build-host-README
 - `tools/lib/` - shared script plumbing (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
 - `docs/` - the living-doc set (ARCHITECTURE, DECISIONS, FEATURES, ROADMAP, GOTCHAS)
@@ -42,7 +44,7 @@ The numbered `NN-*.md` guides sit flat at the root on purpose (root is for confi
 
 | Component | Responsibility | Key files | Seam |
 |---|---|---|---|
-| Guides | Mod scene, install, our setup | `01`, `02`, `07` | add `NN-*.md` + a README Contents row |
+| Guides | Mod scene, install, our setup, exploring the IL2CPP assembly | `01`, `02`, `07`, `09` | add `NN-*.md` + a README Contents row |
 | Cross-mod tooling | Canonical shared mod files, drift check, status | `tools/pack.template.ps1`, `tools/Directory.Build.props`, `tools/sync-mod-files.ps1`, `tools/status-mods.ps1` | edit canonical, re-run sync |
 | build-host test rig | RDP access, console time-share with `cd-ci`, unattended game run | `tools/build-host/*.ps1`, `tools/build-host/rig.config.psd1`, `tools/build-host/remote/` | `deploy.ps1` pushes `remote/` + the config |
 | Vortex extension | Lists FT2 in Vortex, routes BepInEx/plugin zips to the right folder | nested repo `mods/FarmTogether2Vortex/`; root keeps `tools/build-host/deploy-vortex-extension.ps1` | edit in the child repo, `pack.ps1`, redeploy |

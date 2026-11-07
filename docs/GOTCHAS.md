@@ -39,3 +39,13 @@ Traps. Each: **trap -> why -> do instead.**
 
 - **Claude desktop is MSIX-packaged.** -> `%APPDATA%` can be virtualized for tools it spawns; check the
   real path before diagnosing installed-app data (e.g. Vortex plugins).
+
+## Game UI (found while building ClickToChoose)
+
+- **Hovering selects.** -> `MilkInputModule.HandlePointerExitAndEnterSelect` makes every navigable Selectable the
+  pointer enters the EventSystem selection, and option screens treat selection as "preview this item"
+  (`ItemListBaseScreen.SelectItem`). -> Scope a patch to the screen you care about; see
+  `09-exploring-the-assembly.md` and `mods/ClickToChoose/docs/ARCHITECTURE.md`.
+- **Interop DLLs have no method bodies.** -> Use a Cpp2IL ISIL dump to read behaviour (guide 09).
+- **`mods/<Name>` builds need reference DLLs on build-host.** -> `tools/get-game-reference.ps1`, then
+  `-p:FarmTogether2GamePath=<repo>\.tmp\game-ref` (or set the env var `FarmTogether2GamePath`).
