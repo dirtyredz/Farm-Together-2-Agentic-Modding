@@ -2,7 +2,7 @@
 id: dk-fc75a9ed
 type: bug
 created: 2026-11-06
-status: todo
+status: done
 since: 2026-11-06
 area: build-host
 priority: P2
