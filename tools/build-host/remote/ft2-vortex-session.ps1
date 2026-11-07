@@ -25,7 +25,9 @@ try {
   $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PackDir 'install-ft2-vortex-pack.ps1'), '-PackDir', $PackDir, '-GameDir', $GameDir)
   if ($SkipNexus) { $a += '-SkipNexus' }
   Log "running pack script as $env:USERNAME"
-  $p = Start-Process powershell.exe -ArgumentList ($a | % { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ }) -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $OutDir 'install.log') -RedirectStandardError (Join-Path $OutDir 'install.err')
+  $p = Start-Process powershell.exe -ArgumentList ($a | % { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -PassThru -WindowStyle Hidden -RedirectStandardOutput (Join-Path $OutDir 'install.log') -RedirectStandardError (Join-Path $OutDir 'install.err')
+  # Not Start-Process -Wait: that also waits for Vortex, which the pack script leaves running.
+  $null = $p.Handle; if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'pack script timed out' }
   Log "pack script exit $($p.ExitCode)"
   Start-Sleep 5
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing

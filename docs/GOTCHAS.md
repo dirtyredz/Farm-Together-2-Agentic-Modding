@@ -35,6 +35,11 @@ Traps. Each: **trap -> why -> do instead.**
 - **`run-test.ps1` screenshots are not usable as gameart.** -> They show the title screen and desktop UI, not a clean farm scene. -> The art came from Steam's library hero image (640x360 crop).
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
+- **`Vortex.exe --install-archive <absolute path>` is the headless local-zip install.** -> Vortex core (cli.ts) has `--download/-d`, `--install/-i <url>` (nxm:/https only) and `--install-archive <path>`; the last imports into the active game's downloads and runs the install. The arguments are forwarded to the running instance (single instance), so start Vortex first. `--game farmtogether2` is honoured only at startup (it discovers and manages the game); it is ignored on a second instance. Verified on build-host: both mods auto-enabled and auto-deployed with the default settings.
+- **Start-Process -Wait waits for the whole process tree.** -> A script that launches Vortex and is run with Start-Process -Wait never returns (it hung a console time-share on build-host). -> Use `$p.WaitForExit()`.
+- **Real BepInEx files from an earlier manual install block Vortex.** -> The pack installer moves them to `_ft2-pack-backup-<stamp>` first. build-host's rig-installed BepInEx was moved that way on 2026-11-07 (229 files); `BepInEx\interop` and `cache` are not in the zip and stay.
+- **`--install nxm://...` needs a Premium account to run unattended.** -> Vortex (nxmProtocol.ts) downloads in-app only for Premium; otherwise it shows its "Download mod" dialog ("Download manually" / "Auto-download all") and waits for a click. Seen on build-host 2026-11-07: build-host's Nexus login is not Premium, the link logged `resolving download via protocol handler`, then the dialog sat there (screenshot). -> The pack script gives the first Nexus mod 120 s, then stops with exit 5. The Premium path is unverified.
+
 ## Environment
 
 - **Claude desktop is MSIX-packaged.** -> `%APPDATA%` can be virtualized for tools it spawns; check the

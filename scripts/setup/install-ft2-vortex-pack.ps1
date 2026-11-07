@@ -19,7 +19,7 @@
   Vortex is left running. Re-running is safe: mods already in Vortex's staging folder are skipped.
   Exit codes: 0 OK; 1 prerequisite missing or pack file missing/corrupt; 2 Vortex did not start or
   did not become ready; 3 a mod did not install or deploy in time; 4 could not close Vortex or write
-  its plugins folder; 5 Vortex is not logged in to Nexus Mods (local mods are still installed).
+  its plugins folder; 5 the Nexus mods were not installed: Vortex not logged in, or the account is not Premium (BepInEx and the local mods are still installed).
 .PARAMETER DryRun        Check and print the plan; close, copy, launch and install nothing.
 .PARAMETER PackDir       Pack folder (default: the folder holding this script, else <repo>\dist\ft2-pack).
 .PARAMETER VortexExe     Path to Vortex.exe (default: found via the default install folders / registry).
@@ -78,7 +78,7 @@ foreach ($a in $archives) {
   Write-Log "pack ok: $($a.Name) ($([IO.Path]::GetFileName($a.Path)))"
 }
 Write-Log "pack ok: extension $($extZip.Name)"
-$nexus = if ($SkipNexus) { @() } else { @($manifest.nexusMods) }
+$nexus = @(if (-not $SkipNexus) { $manifest.nexusMods })
 
 # ---- locate Vortex and the game ---------------------------------------------------------------------
 function Find-VortexExe {
@@ -170,7 +170,7 @@ function Test-Deployed([string]$StagedName) {
 }
 
 # ---- dry run ends here -------------------------------------------------------------------------------
-$running = Get-VortexProcs
+$running = @(Get-VortexProcs)
 Write-Log "Vortex running now: $($running.Count -gt 0) (would be closed and restarted)"
 if ($DryRun) {
   foreach ($a in $archives) {
@@ -186,9 +186,9 @@ if ($DryRun) {
 if ($running.Count -gt 0) {
   Write-Log "closing Vortex ($($running.Count) processes)"
   foreach ($p in $running) { try { $null = $p.CloseMainWindow() } catch {} }
-  if (-not (Wait-Until { (Get-VortexProcs).Count -eq 0 } 20)) {
+  if (-not (Wait-Until { @(Get-VortexProcs).Count -eq 0 } 20)) {
     foreach ($p in (Get-VortexProcs)) { try { $p.Kill() } catch {} }
-    if (-not (Wait-Until { (Get-VortexProcs).Count -eq 0 } 15)) { Complete-Run 4 'could not close Vortex; close it from the system tray and re-run' }
+    if (-not (Wait-Until { @(Get-VortexProcs).Count -eq 0 } 15)) { Complete-Run 4 'could not close Vortex; close it from the system tray and re-run' }
   }
 }
 
@@ -244,11 +244,20 @@ if ($nexus.Count -gt 0) {
     $nexusMissing = $true
     Write-Log "Vortex is NOT logged in to Nexus Mods: skipping $($nexus.Count) Nexus mods. Log in (Premium) in Vortex, then re-run this script."
   } else {
+    $first = $true
     foreach ($n in $nexus) {
       $pat = "-$($n.modId)-\d"
       if (Test-Staged $pat) { Write-Log "already in Vortex, skipped: #$($n.modId) $($n.name)"; continue }
       Invoke-Vortex @('--install', "nxm://farmtogether2/mods/$($n.modId)/files/$($n.fileId)")
-      if (Wait-Until { Test-Staged $pat } ($TimeoutSeconds * 3)) { Write-Log "installed in Vortex: #$($n.modId) $($n.name)" }
+      # Premium downloads in-app within seconds. A free account gets Vortex's "Download mod" dialog instead and
+      # nothing happens until someone clicks, so the first mod gets a short wait and a stall stops the Nexus part.
+      $wait = if ($first) { [Math]::Min($TimeoutSeconds, 120) } else { $TimeoutSeconds * 3 }
+      if (Wait-Until { Test-Staged $pat } $wait) { Write-Log "installed in Vortex: #$($n.modId) $($n.name)"; $first = $false }
+      elseif ($first) {
+        $nexusMissing = $true
+        Write-Log "No download started for #$($n.modId) $($n.name). Vortex is probably showing its Nexus 'Download mod' dialog, which means this Nexus account is not Premium. Skipping the other Nexus mods."
+        break
+      }
       else { Write-Log "NOT INSTALLED in time: #$($n.modId) $($n.name)"; $failed += "#$($n.modId) $($n.name)" }
     }
   }
@@ -264,5 +273,5 @@ $links = @(Get-ChildItem -LiteralPath (Join-Path $GameDir 'BepInEx\plugins') -Re
 Write-Log "symlinked plugin files in BepInEx\plugins: $($links.Count)"
 
 if ($failed.Count -gt 0) { Complete-Run 3 ("not completed: " + ($failed -join ', ') + ". Open Vortex (Mods tab) to see what it is waiting for.") }
-if ($nexusMissing) { Complete-Run 5 'Vortex is not logged in to Nexus Mods. BepInEx and the local mods are installed; log in (Premium) and re-run for the rest.' }
+if ($nexusMissing) { Complete-Run 5 'The Nexus mods were not installed (Vortex not logged in to Nexus, or the account is not Premium). BepInEx and the local mods are installed. Log in with a Premium account and re-run for the rest.' }
 Complete-Run 0

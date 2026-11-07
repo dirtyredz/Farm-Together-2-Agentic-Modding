@@ -2,6 +2,11 @@
 
 Choices worth not re-litigating, newest first.
 
+## 2026-11-07 - Setting up another PC: drive the real Vortex through its own CLI, nothing else
+
+**Decision:** `scripts/setup/install-ft2-vortex-pack.ps1` closes Vortex, drops the extension in `%APPDATA%\Vortex\plugins\farmtogether2`, starts `Vortex.exe --game farmtogether2` (discovers + manages the game, no Manage click), then feeds each archive to the running instance with `--install-archive <abs path>` (BepInEx first) and Nexus mods with `--install nxm://farmtogether2/mods/<id>/files/<fileId>`. Vortex core installs, enables and deploys; the script only waits and verifies (staging folder, deployment json). Mod list and file ids live in `scripts/setup/ft2-pack.json`. Real files the archives would deliver are moved to `<game>\_ft2-pack-backup-<stamp>` first so Vortex does not prompt.
+**Why:** the mods then appear in Vortex and are managed there; no Vortex state is touched by hand (LevelDB stays Vortex-owned). **Rejected:** copying into `BepInEx\plugins`; writing Vortex state; a drag-drop README.
+
 ## 2026-11-07 - Vortex extension: own public repo, info.json version, NEXUS.md page source, Chrome publishing
 
 **Decision:** The extension moved out of `tools/vortex/farmtogether2/` into its own public repo `dirtyredz/FarmTogether2Vortex`, checked out at `mods/FarmTogether2Vortex/` (history kept via `git subtree split`). `info.json` is the sole version source and starts at 0.1.0 (an exception to the mods' 1.0.0 convention). `NEXUS.md` is the page source; `nexus-paste.md` (BBCode) is generated from it and committed, deliberately unlike Moonlight Peaks where the live page is authoritative. Publishing drives the owner's logged-in Chrome via the repo's `nexus-publish` skill: no Nexus credentials stored, no upload-API interception.
