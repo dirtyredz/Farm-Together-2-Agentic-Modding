@@ -4,7 +4,7 @@ Working notes, shared tooling and the mod index for modding Farm Together 2 (Ste
 Unity, BepInEx 6), plus the build-host test rig that runs the game unattended. Two layers of git: this root
 repo, and one standalone repo per mod under `mods/` (gitignored here).
 
-**Snapshot date:** 2026-11-07. One mod in progress (ClickToChoose).
+**Snapshot date:** 2026-11-07. One mod, ClickToChoose 1.0.0, ready to publish.
 
 ## Contents
 
@@ -31,7 +31,7 @@ the content becomes real). Orientation: [STRUCTURE.md](STRUCTURE.md), [docs/](do
 
 | Mod | Version | What it does | Repo |
 |---|---|---|---|
-| ClickToChoose (working name) | 0.0.1 (pre-release) | Customization options apply on click only, not on hover | `mods/ClickToChoose` (local, no remote yet) |
+| ClickToChoose | 1.0.0 (ready to publish on Nexus) | Customization options apply on click only, not on hover | [dirtyredz/Click-To-Choose](https://github.com/dirtyredz/Click-To-Choose) (`mods/ClickToChoose`) |
 
 First idea: a sell-price multiplier (see `dk list`).
 
