@@ -1,0 +1,3 @@
+stub {{BEPINEX}}
+{{LOCAL_MODS}}
+{{NEXUS_MODS}}

@@ -9,8 +9,11 @@
   6 HAND-BACK FAILED (cd-ci not Active on console; logged as FAILED); 7 game session failed/timed out.
 .PARAMETER RunId  Output folder name under <RemoteRoot>/runs.
 .PARAMETER DryRun Do the checks only; switch nothing, launch nothing.
+.PARAMETER SessionScript File in this folder that runs as maintainer on the console (default ft2-game-session.ps1; it must take -OutDir -GameDir -Seconds and write done.flag).
+.PARAMETER SessionArgs   Extra arguments appended to the session script command line.
 #>
-param([Parameter(Mandatory)][string]$RunId, [int]$Seconds = 90, [int]$WaitMinutes = 30, [string]$GameDir, [switch]$DryRun)
+param([Parameter(Mandatory)][string]$RunId, [int]$Seconds = 90, [int]$WaitMinutes = 30, [string]$GameDir, [switch]$DryRun,
+  [string]$SessionScript = 'ft2-game-session.ps1', [string]$SessionArgs = '')
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 . (Join-Path $root 'rig-config.ps1')
@@ -42,7 +45,7 @@ try {
   Run-Task $tk.ToDavid
   if (-not (Wait-Console $maintainer 20)) { Log "FAILED: $maintainer is not Active on console after switch"; $code = 7; return }
   Log "$maintainer on console"
-  $gargs = "-NoProfile -ExecutionPolicy Bypass -File `"$root\ft2-game-session.ps1`" -OutDir `"$out`" -GameDir `"$GameDir`" -Seconds $Seconds"
+  $gargs = "-NoProfile -ExecutionPolicy Bypass -File `"$root\$SessionScript`" -OutDir `"$out`" -GameDir `"$GameDir`" -Seconds $Seconds $SessionArgs"
   $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $gargs
   $pr = New-ScheduledTaskPrincipal -UserId $rig.DavidAccount -LogonType Interactive
   Register-ScheduledTask -TaskName $tk.GameSession -Action $act -Principal $pr -Force | Out-Null

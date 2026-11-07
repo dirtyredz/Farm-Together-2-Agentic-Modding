@@ -14,10 +14,13 @@
 .PARAMETER WaitMinutes  Max minutes to wait for a CI job to finish (default 30).
 .PARAMETER GameDir      Game folder on build-host.
 .PARAMETER HostName     ssh alias of build-host (default build-host).
+.PARAMETER SessionScript Script in RemoteRoot to run as maintainer instead of ft2-game-session.ps1 (e.g. ft2-vortex-session.ps1).
+.PARAMETER SessionArgs   Extra arguments for the session script (single-quoted values only).
 #>
 [CmdletBinding()]
 param([switch]$DryRun, [int]$Seconds = 90, [int]$WaitMinutes = 30,
-  [string]$GameDir, [string]$HostName)
+  [string]$GameDir, [string]$HostName,
+  [string]$SessionScript, [string]$SessionArgs)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\lib\owner-run.ps1')
@@ -31,7 +34,7 @@ if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
 $runId = Get-Date -Format 'yyyyMMdd-HHmmss'
 $dest = Join-Path $script:RepoRoot ".tmp\test-runs\$runId"
 Write-Log "run-test $runId ($(if ($DryRun) {'dry run'} else {'execute'})) on $HostName"
-$cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/ft2-test-remote.ps1 -RunId $runId -Seconds $Seconds -WaitMinutes $WaitMinutes -GameDir '$GameDir'" + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
+$cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/ft2-test-remote.ps1 -RunId $runId -Seconds $Seconds -WaitMinutes $WaitMinutes -GameDir '$GameDir'" + $(if ($SessionScript) { " -SessionScript '$SessionScript'" } else { '' }) + $(if ($SessionArgs) { " -SessionArgs '$($SessionArgs.Replace("'","''"))'" } else { '' }) + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
 $code = 2
 try {
   & $ssh -o BatchMode=yes $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }

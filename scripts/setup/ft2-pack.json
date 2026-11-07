@@ -1,0 +1,33 @@
+{
+  "_comment": "Manifest for the FT2 Vortex pack. install-ft2-vortex-pack.ps1 reads it from the pack folder; build-ft2-pack.ps1 copies it there and gathers the zips it names. Edit this file to change what gets installed; the scripts hold no mod list.",
+  "extension": {
+    "name": "FarmTogether2Vortex",
+    "buildFrom": "mods/FarmTogether2Vortex/dist/FarmTogether2Vortex-*.zip"
+  },
+  "loader": {
+    "name": "BepInEx 6 IL2CPP",
+    "version": "6.0.0-be.793",
+    "file": "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793+dbc82f0.zip",
+    "sha256": "5b63d7d0e92a2448ccd13b738ff95ff1cc1026c6d718555d4df8e6c824953ac4",
+    "url": "https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip"
+  },
+  "localMods": [
+    {
+      "name": "ClickToChoose",
+      "version": "1.0.0",
+      "file": "ClickToChoose-1.0.0.zip",
+      "sha256": "aecf30391406789cc2f89c00b21f89cf5b6d0bf2683ef4962c48ea92363ce5b5",
+      "buildFrom": "mods/ClickToChoose/dist/ClickToChoose-1.0.0.zip"
+    }
+  ],
+  "nexusMods": [
+    { "modId": 19, "fileId": 37, "name": "Custom Sign Limit Extension", "version": "1",     "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP (author tested be.788)" },
+    { "modId": 17, "fileId": 33, "name": "Farmhand Speed Controller",   "version": "1.0.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
+    { "modId": 13, "fileId": 32, "name": "PlayerMovementSpeedController", "version": "1.1.1", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP; page says it is compatible with TractorSpeedController" },
+    { "modId": 12, "fileId": 31, "name": "TractorSpeedController",      "version": "1.5.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
+    { "modId": 10, "fileId": 29, "name": "AutoFarmFlowers",             "version": "1.9.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
+    { "modId": 11, "fileId": 30, "name": "AutoFarmTrees",               "version": "1.6.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
+    { "modId": 9,  "fileId": 27, "name": "AutoFarmAnimals",             "version": "1.10.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
+    { "modId": 7,  "fileId": 21, "name": "Increase Max FarmHands Mod",  "version": "2",     "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" }
+  ]
+}
