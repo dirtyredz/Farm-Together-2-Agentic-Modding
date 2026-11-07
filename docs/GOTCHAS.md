@@ -27,7 +27,8 @@ Traps. Each: **trap -> why -> do instead.**
   installed. Generation took under a minute on build-host (be.793, 113 DLLs), but give the first `run-test.ps1 -Seconds` 120+ so the
   game is not killed mid-generation. Note: FarmTogether2.exe can relaunch itself, so `game exited early` in session.log does not mean the game is gone; check for a leftover process on build-host.
 - **Vortex cannot install BepInEx 6 IL2CPP for us.** -> Vortex core has no BepInEx support, and the Moonlight Peaks extension (our template) declares no BepInEx dependency or IL2CPP setting; it only places zips. -> BepInEx is installed by `tools/build-host/install-bepinex.ps1`. The FT2 extension also accepts a BepInEx loader pack zip (doorstop_config.ini) and installs it to the game root, but that is a convenience, not a managed dependency.
-- **Vortex extension on build-host loads only after a Vortex restart**, and build-host's Vortex runs as maintainer (`%APPDATA%` = `C:UsersDavidAppDataRoaming`). `deploy-vortex-extension.ps1` replaces only `pluginsarmtogether2`.
+- **Vortex extension on build-host loads only after a Vortex restart**, and build-host's Vortex runs as maintainer (`%APPDATA%` = `~\AppData\Roaming`). `deploy-vortex-extension.ps1` replaces only `plugins\farmtogether2`.
+- **Vortex deploys FT2 mods as symlinks, not hardlinks.** -> Its staging folder is on C: (`%APPDATA%\Vortex\farmtogether2\mods`) and the game is on G:, so hardlinks are impossible; Vortex picked Symlink Deployment (verified 2026-11-07: both test DLLs appeared in `BepInEx\plugins` as symlinks). -> If a plugin ever fails to load only when installed via Vortex, suspect the symlink first.
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
 ## Environment
