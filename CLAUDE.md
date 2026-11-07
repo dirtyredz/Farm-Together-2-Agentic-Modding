@@ -14,3 +14,11 @@ Farm Together 2 (Steam 2418520, Unity, BepInEx 6) mods + the build-host test rig
 - Unattended runs need an existing maintainer session (sign in once over RDP, close the window). After an build-host reboot the session is gone: RDP in once.
 - ssh command lines cap at ~8 KB: send scripts with scp, not `-EncodedCommand`.
 - build-host scheduled tasks are registered directly with Register-ScheduledTask on build-host (they are remote infrastructure, not Command Deck schedules).
+
+## Scheduled-task exception (2026-11-06)
+
+The five `FT2 *` tasks on build-host (Console Handback, Console To maintainer, Console To CdCi, RDP Watcher,
+Console Prep RDP) were registered directly with `Register-ScheduledTask`, not through Command
+Deck's schedule tool, because Command Deck cannot manage Task Scheduler on build-host yet (its discovery
+reports `build-host` as `SCHEDULE_UNAVAILABLE`). Owner wants them moved into Command Deck once it can;
+until then, change them only via `scripts/build-host/` and keep this note current.
