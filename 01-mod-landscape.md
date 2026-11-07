@@ -20,8 +20,7 @@ A handful of QoL mods (spot-checked, no download numbers recorded yet):
 - Tractor automation
 - Animal auto-harvest
 
-Gap analysis comes later; fill this table the way Moonlight Peaks' guide 01 does once there is a
-reason to.
+Full catalogue with downloads, loaders and sources: [06-resources.md](06-resources.md).
 
 ## Saves, hosting and cheats
 

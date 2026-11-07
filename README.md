@@ -12,9 +12,10 @@ repo, and one standalone repo per mod under `mods/` (gitignored here).
 |---|---|
 | [01-mod-landscape.md](01-mod-landscape.md) | The FT2 mod scene: no official support, no Vortex extension, what exists on Nexus |
 | [02-installing-mods.md](02-installing-mods.md) | Manual BepInEx 6 install; launch from the .exe |
+| [06-resources.md](06-resources.md) | Catalogue of every FT2 mod (Nexus, GitHub), gaps, and how to publish a Vortex extension |
 | [07-our-setup.md](07-our-setup.md) | **Start here** - the build-host test rig, RDP, `run-test.ps1` |
 
-Guides 03-06 and 08+ are not written yet (numbering mirrors the Moonlight Peaks workspace; add them as
+Guides 03-05 and 08+ are not written yet (numbering mirrors the Moonlight Peaks workspace; add them as
 the content becomes real). Orientation: [STRUCTURE.md](STRUCTURE.md), [docs/](docs/), `dk list`.
 
 ## Mod index
