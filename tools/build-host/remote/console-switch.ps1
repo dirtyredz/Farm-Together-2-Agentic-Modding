@@ -10,7 +10,7 @@
   writes the result to G:\farm-together-2-ci\logs\console-switch.log (line contains FAILED if not).
   Exit codes: 0 target Active on console (or skipped by guard), 1 no such session, 2 switch failed.
 .PARAMETER User
-  User whose session becomes the console (cd-ci or maintainer).
+  User whose session becomes the console (CiUser or DavidUser from rig.config.psd1).
 .PARAMETER SkipIfActive
   Guard: do nothing if this user has an Active session (used by the disconnect trigger so a
   reconnecting maintainer is never kicked off).
@@ -19,20 +19,13 @@
 #>
 param([string]$User, [string]$SkipIfActive, [string]$DisconnectUser, [int]$DelaySeconds = 3)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'sessions.ps1')
 $logDir = Join-Path $PSScriptRoot 'logs'; New-Item -ItemType Directory $logDir -Force | Out-Null
 $log = Join-Path $logDir 'console-switch.log'
 function Log($m) { Add-Content $log ("{0} {1}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $m) }
-function Get-Sessions {
-  foreach ($l in (& query.exe session 2>$null)) {
-    if ($l -match '(\S+)\s+(\d+)\s+(Active|Disc|Conn\w*|Idle)\s*$') {
-      $name = ($l -replace '^[>\s]+', '') -split '\s+' | Select-Object -First 1
-      [pscustomobject]@{ User = $Matches[1]; Id = [int]$Matches[2]; State = $Matches[3]; Name = $name; Console = ($l -match '\bconsole\b') }
-    }
-  }
-}
 try {
   Start-Sleep -Seconds $DelaySeconds
-  $s = @(Get-Sessions)
+  $s = @(Get-AnuSessions)
   if ($SkipIfActive -and ($s | ? { $_.User -ieq $SkipIfActive -and $_.State -eq 'Active' })) { Log "skip: $SkipIfActive is Active"; exit 0 }
   if ($DisconnectUser) {
     $x = $s | ? { $_.User -ieq $DisconnectUser -and $_.State -eq "Active" } | Select-Object -First 1
@@ -45,7 +38,7 @@ try {
   Log "tscon $($t.Id) ($User, $($t.State)) -> console"
   & tscon.exe $t.Id /dest:console 2>&1 | ForEach-Object { Log "tscon: $_" }
   Start-Sleep -Seconds 3
-  $v = @(Get-Sessions) | ? { $_.User -ieq $User -and $_.Console -and $_.State -eq 'Active' }
+  $v = @(Get-AnuSessions) | ? { $_.User -ieq $User -and $_.Console -and $_.State -eq 'Active' }
   if ($v) { Log "ok: $User is Active on console"; exit 0 }
   Log ("FAILED: $User is NOT Active on console after tscon. query session: " + ((& query.exe session 2>&1) -join " | "))
   exit 2

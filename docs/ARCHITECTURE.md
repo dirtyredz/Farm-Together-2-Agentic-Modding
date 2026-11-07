@@ -26,7 +26,7 @@ build-host: tools/build-host/run-test.ps1 --ssh--> build-host: G:\farm-together-
 build-host is Win10 Pro with one console session shared with the CI account `cd-ci`. SYSTEM scheduled tasks
 (`FT2 RDP Watcher`, `Console Handback`, `Console To maintainer`, `Console To CdCi`, `Console Prep RDP`)
 move the console between `cd-ci` and `maintainer` using only `tscon`/`tsdiscon`; `cd-ci` is never logged off.
-The tasks run copies in `G:\farm-together-2-ci\`, not this repo; `deploy.ps1` refreshes them.
+The build-host-side sources are `tools/build-host/remote/` (flattened into `G:/farm-together-2-ci` by `deploy.ps1`, with `rig.config.psd1`, the shared rig contract); the tasks run those copies, not this repo.
 
 ## External interfaces
 

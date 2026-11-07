@@ -3,11 +3,13 @@
   ON build-host, inside maintainer's interactive session (started by a scheduled task as maintainer): launch Farm
   Together 2 from its .exe, wait, capture screenshot + BepInEx log, close the game.
 .PARAMETER OutDir   Folder for screenshot.png, LogOutput.log, session.log, done.flag.
-.PARAMETER GameDir  Game install folder (default G:\SteamLibrary\steamapps\common\Farm Together 2).
+.PARAMETER GameDir  Game install folder (default: GameDir in rig.config.psd1).
 .PARAMETER Seconds  How long to let the game run before capturing (default 90).
 #>
-param([Parameter(Mandatory)][string]$OutDir, [string]$GameDir = 'G:\SteamLibrary\steamapps\common\Farm Together 2', [int]$Seconds = 90)
+param([Parameter(Mandatory)][string]$OutDir, [string]$GameDir, [int]$Seconds = 90)
 $ErrorActionPreference = 'Stop'
+$rig = Import-PowerShellDataFile (Join-Path $PSScriptRoot 'rig.config.psd1')
+if (-not $GameDir) { $GameDir = $rig.GameDir }
 New-Item -ItemType Directory $OutDir -Force | Out-Null
 $sl = Join-Path $OutDir 'session.log'
 function Log($m) { Add-Content $sl ("{0} {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) }

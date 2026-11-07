@@ -2,7 +2,7 @@
 .SYNOPSIS
   Run one unattended Farm Together 2 test on build-host and pull the results back to build-host.
 .DESCRIPTION
-  Run from build-host (any directory). Over ssh it runs G:\farm-together-2-ci\ft2-test-remote.ps1:
+  Run from build-host (any directory). Over ssh it runs ft2-test-remote.ps1 from RemoteRoot (rig.config.psd1):
   waits for CI idle, takes the console for maintainer, launches the game from its .exe at BelowNormal,
   waits, captures screenshot + BepInEx log, closes the game, and ALWAYS hands the console back to
   cd-ci and verifies it. Results are copied to <repo>\.tmp\test-runs\<timestamp>\.
@@ -17,24 +17,28 @@
 #>
 [CmdletBinding()]
 param([switch]$DryRun, [int]$Seconds = 90, [int]$WaitMinutes = 30,
-  [string]$GameDir = 'G:\SteamLibrary\steamapps\common\Farm Together 2', [string]$HostName = 'build-host')
+  [string]$GameDir, [string]$HostName)
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\lib\owner-run.ps1')
+. (Join-Path $PSScriptRoot 'rig.ps1')
 Initialize-OwnerRun 'run-test'
+$rig = Import-Rig
+if (-not $HostName) { $HostName = $rig.HostName }
+if (-not $GameDir) { $GameDir = $rig.GameDir }
 $ssh = Find-Tool 'ssh'; $scp = Find-Tool 'scp'
 if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
 $runId = Get-Date -Format 'yyyyMMdd-HHmmss'
 $dest = Join-Path $script:RepoRoot ".tmp\test-runs\$runId"
 Write-Log "run-test $runId ($(if ($DryRun) {'dry run'} else {'execute'})) on $HostName"
-$cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File G:\farm-together-2-ci\ft2-test-remote.ps1 -RunId $runId -Seconds $Seconds -WaitMinutes $WaitMinutes -GameDir '$GameDir'" + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
+$cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/ft2-test-remote.ps1 -RunId $runId -Seconds $Seconds -WaitMinutes $WaitMinutes -GameDir '$GameDir'" + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
 $code = 2
 try {
   & $ssh -o BatchMode=yes $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
   $code = $LASTEXITCODE
   New-Item -ItemType Directory $dest -Force | Out-Null
-  & $scp -q -r -o BatchMode=yes "${HostName}:/G:/farm-together-2-ci/runs/$runId/*" $dest 2>&1 | ForEach-Object { Write-Log "scp: $_" }
+  & $scp -q -r -o BatchMode=yes "${HostName}:$($rig.RemoteRootScp)/runs/$runId/*" $dest 2>&1 | ForEach-Object { Write-Log "scp: $_" }
   Write-Log "Results: $dest (remote exit $code)"
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
-if ($code -eq 6) { Write-Log 'WARN: HAND-BACK FAILED. cd-ci is not Active on the build-host console; CI jobs will be refused until fixed (see G:\farm-together-2-ci\logs\console-switch.log).' }
+if ($code -eq 6) { Write-Log "WARN: HAND-BACK FAILED. $($rig.CiUser) is not Active on the build-host console; CI jobs will be refused until fixed (see $($rig.RemoteRoot)/logs/console-switch.log)." }
 Complete-OwnerRun $code

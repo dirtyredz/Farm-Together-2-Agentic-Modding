@@ -20,7 +20,7 @@ console by default; `maintainer` takes it for owner RDP or a test run and it **m
 - **Connect (owner):** `tools/build-host/build-host.rdp` (desktop copy "build-host (maintainer).rdp"). Closing the window
   returns the console to `cd-ci` within seconds. Don't sign out of maintainer.
 - **`tools/build-host/setup-rdp.ps1`**: enable RDP, set maintainer's password, save it locally. `-DryRun`, `-RotatePassword`.
-- **`tools/build-host/deploy.ps1`**: copies the build-host-side scripts to `G:\farm-together-2-ci\` and registers
+- **`tools/build-host/deploy.ps1`**: copies `tools/build-host/remote/*` + `rig.config.psd1` (flattened) to `G:\farm-together-2-ci\` and registers
   the SYSTEM tasks (`FT2 Console Handback`, `Console To maintainer`, `Console To CdCi`, `RDP Watcher`,
   `Console Prep RDP`). The build-host tasks call the copies there, not this repo.
 - **`tools/build-host/run-test.ps1`**: one unattended run. Waits for CI idle (no `Runner.Worker`), takes the
@@ -29,5 +29,5 @@ console by default; `maintainer` takes it for owner RDP or a test run and it **m
   verifies. Output: `.tmp/test-runs/<timestamp>/`. `-DryRun` = checks only. Exit 6 = hand-back
   failed; read `G:\farm-together-2-ci\logs\console-switch.log`.
 
-Per-script detail: `tools/build-host/build-host-README.md`. Traps: [docs/GOTCHAS.md](docs/GOTCHAS.md).
+Per-script detail: `tools/build-host/remote/build-host-README.md`; all host/account/task/path literals live in `tools/build-host/rig.config.psd1`. Traps: [docs/GOTCHAS.md](docs/GOTCHAS.md).
 Scheduled-task exception (tasks registered outside Command Deck): [CLAUDE.md](CLAUDE.md).

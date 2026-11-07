@@ -20,8 +20,20 @@ Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` 
 ## Layout
 
 - `tools/` - cross-mod PowerShell tooling and the canonical shared mod files
-- `tools/build-host/` - the build-host RDP + unattended-test rig (build-host side, plus the build-host-side scripts it deploys)
+- `tools/build-host/` - build-host-side build-host entry points (`run-test`, `deploy`, `setup-rdp`), `rig.config.psd1` (the rig contract), `rig.ps1` (loader), `build-host.rdp`
+- `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, ft2-game-session, ft2-test-remote, install-tasks, setup-rdp-remote, `sessions.ps1`, build-host-README
 - `tools/lib/` - shared script plumbing (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
+- `docs/` - the living-doc set (ARCHITECTURE, DECISIONS, FEATURES, ROADMAP, GOTCHAS)
+- `docs/items/` - Docket work items (managed via `dk` only)
+
+```
+tools/
+  build-host/            build-host side: run-test, deploy, setup-rdp, rig.config.psd1, rig.ps1, build-host.rdp
+    remote/       build-host side (deployed): sessions, console-switch, rdp-watcher, ft2-*, install-tasks, ...
+  lib/            owner-run.ps1
+docs/
+  items/          Docket items
+```
 
 The numbered `NN-*.md` guides sit flat at the root on purpose (root is for configuration and docs).
 
@@ -31,7 +43,7 @@ The numbered `NN-*.md` guides sit flat at the root on purpose (root is for confi
 |---|---|---|---|
 | Guides | Mod scene, install, our setup | `01`, `02`, `07` | add `NN-*.md` + a README Contents row |
 | Cross-mod tooling | Canonical shared mod files, drift check, status | `tools/pack.template.ps1`, `tools/Directory.Build.props`, `tools/sync-mod-files.ps1`, `tools/status-mods.ps1` | edit canonical, re-run sync |
-| build-host test rig | RDP access, console time-share with `cd-ci`, unattended game run | `tools/build-host/*.ps1`, `tools/build-host/remote/` | `deploy.ps1` pushes build-host-side files |
+| build-host test rig | RDP access, console time-share with `cd-ci`, unattended game run | `tools/build-host/*.ps1`, `tools/build-host/rig.config.psd1`, `tools/build-host/remote/` | `deploy.ps1` pushes `remote/` + the config |
 | Repo meta | How to work here | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `docket.json` | |
 
 ## Conventions
@@ -44,7 +56,5 @@ The numbered `NN-*.md` guides sit flat at the root on purpose (root is for confi
 - `tools/Directory.Build.props` and `tools/pack.template.ps1` are Moonlight Peaks derivatives with
   an unresolved IL2CPP vs Mono question (TODO inside); unverified until the game is installed and a
   first mod builds.
-- `tools/build-host/` mixes build-host-side and build-host-side scripts (the latter in `remote/` plus the ft2-*,
-  console-switch and rdp-watcher scripts that `deploy.ps1` copies). Acceptable at this size.
 
 _Living doc - refresh with /project-docs when it drifts._
