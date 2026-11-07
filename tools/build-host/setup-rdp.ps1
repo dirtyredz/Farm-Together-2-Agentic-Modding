@@ -44,9 +44,10 @@ $flags = @(); if ($DryRun) { $flags += '-DryRun' }; if ((-not $newPw) -or $DryRu
 # The script goes over as a file (an -EncodedCommand line would exceed the 8191-char command-line limit).
 $rdir = $rig.RemoteRoot
 & $ssh -o BatchMode=yes $HostName "New-Item -ItemType Directory -Force '$rdir' | Out-Null" | Out-Null
-& $scp -q -o BatchMode=yes (Join-Path $PSScriptRoot 'remote\setup-rdp-remote.ps1') "${HostName}:$($rig.RemoteRootScp)/setup-rdp-remote.ps1"
-& $scp -q -o BatchMode=yes (Join-Path $PSScriptRoot 'rig.config.psd1') "${HostName}:$($rig.RemoteRootScp)/rig.config.psd1"
-if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp of setup-rdp-remote.ps1 failed' }
+foreach ($f in 'remote\setup-rdp-remote.ps1', 'rig.config.psd1') {
+  & $scp -q -o BatchMode=yes (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path $f -Leaf)"
+  if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of $f failed" }
+}
 $stdin = if ($newPw -and -not $DryRun) { $pwPlain } else { '' }
 try {
   $out = $stdin | & $ssh -o BatchMode=yes $HostName "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $rdir\setup-rdp-remote.ps1 $($flags -join ' ')" 2>&1
@@ -57,8 +58,8 @@ if ($code -ne 0) { Complete-OwnerRun 2 "remote step failed (ssh exit $code)" }
 if ($newPw -and -not $DryRun) {
   $sec = ConvertTo-SecureString $pwPlain -AsPlainText -Force
   $sec | Export-Clixml -Path $store
-  & cmdkey /generic:TERMSRV/$($rig.HostAddress) /user:$($rig.ComputerName)\$($rig.DavidUser) /pass:$pwPlain | Out-Null
-  Write-Log "Saved: cmdkey TERMSRV/$($rig.HostAddress) ($($rig.ComputerName)$($rig.DavidUser)) and DPAPI file $store"
+  & cmdkey /generic:TERMSRV/$($rig.HostAddress) /user:$($rig.DavidAccount) /pass:$pwPlain | Out-Null
+  Write-Log "Saved: cmdkey TERMSRV/$($rig.HostAddress) ($($rig.DavidAccount)) and DPAPI file $store"
 }
 Complete-OwnerRun 0
 

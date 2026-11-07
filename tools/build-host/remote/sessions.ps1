@@ -19,3 +19,8 @@ function Get-AnuSessions {
     }
   }
 }
+
+# True when $User's session is Active on the physical console (the one definition of "has the console").
+function Test-ConsoleOwner([string]$User) {
+  [bool](@(Get-AnuSessions) | ? { $_.User -ieq $User -and $_.Console -and $_.State -eq 'Active' })
+}

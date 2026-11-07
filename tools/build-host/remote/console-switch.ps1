@@ -38,8 +38,7 @@ try {
   Log "tscon $($t.Id) ($User, $($t.State)) -> console"
   & tscon.exe $t.Id /dest:console 2>&1 | ForEach-Object { Log "tscon: $_" }
   Start-Sleep -Seconds 3
-  $v = @(Get-AnuSessions) | ? { $_.User -ieq $User -and $_.Console -and $_.State -eq 'Active' }
-  if ($v) { Log "ok: $User is Active on console"; exit 0 }
+  if (Test-ConsoleOwner $User) { Log "ok: $User is Active on console"; exit 0 }
   Log ("FAILED: $User is NOT Active on console after tscon. query session: " + ((& query.exe session 2>&1) -join " | "))
   exit 2
 } catch { Log "FAILED: $($_.Exception.Message)"; exit 2 }

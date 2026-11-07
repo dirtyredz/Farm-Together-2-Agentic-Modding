@@ -13,14 +13,15 @@
 param([Parameter(Mandatory)][string]$RunId, [int]$Seconds = 90, [int]$WaitMinutes = 30, [string]$GameDir, [switch]$DryRun)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-$rig = Import-PowerShellDataFile (Join-Path $root 'rig.config.psd1')
+. (Join-Path $root 'rig-config.ps1')
+$rig = Import-RigConfig (Join-Path $root 'rig.config.psd1')
 . (Join-Path $root 'sessions.ps1')
 if (-not $GameDir) { $GameDir = $rig.GameDir }
 $maintainer = $rig.DavidUser; $ci = $rig.CiUser; $tk = $rig.Tasks
 $out = Join-Path $root "runs\$RunId"; New-Item -ItemType Directory $out -Force | Out-Null
 $rl = Join-Path $out 'run.log'
 function Log($m) { $l = "{0} {1}" -f (Get-Date -Format 'HH:mm:ss'), $m; Add-Content $rl $l; Write-Output $l }
-function Wait-Console($user, $sec) { for ($i = 0; $i -lt $sec; $i += 2) { if (@(Get-AnuSessions) | ? { $_.User -ieq $user -and $_.Console -and $_.State -eq 'Active' }) { return $true }; Start-Sleep 2 }; return $false }
+function Wait-Console($user, $sec) { for ($i = 0; $i -lt $sec; $i += 2) { if (Test-ConsoleOwner $user) { return $true }; Start-Sleep 2 }; return $false }
 function Run-Task($n) { Start-ScheduledTask -TaskName $n; Start-Sleep 2; for ($i = 0; $i -lt 60 -and (Get-ScheduledTask -TaskName $n).State -eq 'Running'; $i++) { Start-Sleep 1 } }
 
 $code = 0; $switched = $false
@@ -43,7 +44,7 @@ try {
   Log "$maintainer on console"
   $gargs = "-NoProfile -ExecutionPolicy Bypass -File `"$root\ft2-game-session.ps1`" -OutDir `"$out`" -GameDir `"$GameDir`" -Seconds $Seconds"
   $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $gargs
-  $pr = New-ScheduledTaskPrincipal -UserId "$($rig.ComputerName)\$maintainer" -LogonType Interactive
+  $pr = New-ScheduledTaskPrincipal -UserId $rig.DavidAccount -LogonType Interactive
   Register-ScheduledTask -TaskName $tk.GameSession -Action $act -Principal $pr -Force | Out-Null
   Start-ScheduledTask -TaskName $tk.GameSession
   $flag = Join-Path $out 'done.flag'
