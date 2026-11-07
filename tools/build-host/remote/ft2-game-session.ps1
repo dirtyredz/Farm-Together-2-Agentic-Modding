@@ -14,6 +14,11 @@ New-Item -ItemType Directory $OutDir -Force | Out-Null
 $sl = Join-Path $OutDir 'session.log'
 function Log($m) { Add-Content $sl ("{0} {1}" -f (Get-Date -Format 'HH:mm:ss'), $m) }
 $game = $null; $ok = $false
+# FarmTogether2.exe can relaunch itself, so match every live process by full path under GameDir.
+function Get-GameProcs {
+  $root = ([IO.Path]::GetFullPath($GameDir)).TrimEnd('\') + '\'
+  @(Get-Process -EA SilentlyContinue | ? { try { $_.Path -and $_.Path.StartsWith($root, 'OrdinalIgnoreCase') } catch { $false } })
+}
 try {
   $exe = Get-ChildItem $GameDir -Filter *.exe -File -EA Stop | ? { $_.Name -notmatch 'UnityCrashHandler|unins|BepInEx' } | Select-Object -First 1
   if (-not $exe) { throw "no game exe in $GameDir" }
@@ -21,7 +26,12 @@ try {
   $game = Start-Process $exe.FullName -WorkingDirectory $GameDir -PassThru
   try { $game.PriorityClass = 'BelowNormal' } catch { Log "priority: $_" }
   Start-Sleep -Seconds $Seconds
-  if ($game.HasExited) { Log "game exited early, code $($game.ExitCode)" }
+  if ($game.HasExited) {
+    $code = $game.ExitCode; $re = $null
+    for ($i = 0; $i -lt 10 -and -not $re; $i++) { $re = Get-GameProcs | Select-Object -First 1; if (-not $re) { Start-Sleep 1 } }
+    if ($re) { Log "first process exited (code $code); following relaunched PID $($re.Id)"; $game = $re }
+    else { Log "game exited early, code $code" }
+  }
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   $b = [Windows.Forms.SystemInformation]::VirtualScreen
   $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
@@ -35,5 +45,12 @@ finally {
   if (Test-Path $bl) { Copy-Item $bl $OutDir -Force; Log 'BepInEx log copied' } else { Log "WARN: no $bl" }
   if ($game -and -not $game.HasExited) { $null = $game.CloseMainWindow(); Start-Sleep 5; if (-not $game.HasExited) { $game.Kill() } }
   Log 'game closed'
+  $left = Get-GameProcs
+  if ($left) {
+    foreach ($p in $left) { Log "sweep: stopping leftover $($p.ProcessName) PID $($p.Id)"; try { $p.Kill() } catch { Log "sweep: kill PID $($p.Id) failed: $_" } }
+    for ($i = 0; $i -lt 15 -and (Get-GameProcs); $i++) { Start-Sleep 1 }
+    $still = Get-GameProcs
+    if ($still) { Log "sweep: STILL ALIVE PID $(($still | % Id) -join ',')" } else { Log "sweep: all gone ($(($left | % Id) -join ','))" }
+  } else { Log 'sweep: no leftover game process' }
   Set-Content (Join-Path $OutDir 'done.flag') $(if ($ok) { 'ok' } else { 'error' })
 }
