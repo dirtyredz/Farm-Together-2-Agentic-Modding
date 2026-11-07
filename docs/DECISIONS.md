@@ -2,6 +2,12 @@
 
 Choices worth not re-litigating, newest first.
 
+## 2026-11-06 - Vortex extension: hand-written plain JS under tools/vortex/
+
+**Decision:** The FT2 Vortex extension is source in `tools/vortex/farmtogether2/` (game id `farmtogether2`, Steam 2418520, `FarmTogether2.exe`), deployed to build-host's Vortex plugins folder by `tools/build-host/deploy-vortex-extension.ps1`. Three installer rules (BepInEx loader pack, zip with a `BepInEx/` tree, plain DLL zip -> `BepInEx/plugins`) and two mod types (`farmtogether2-root`, `farmtogether2-plugins`). The planning logic is pure (`installers.js`) with a node test.
+**Why:** the Moonlight Peaks extension is the official Nexus build (mod 2027, v1.0.3), a GDL-generated webpack bundle whose source is not ours; it declares no BepInEx dependency and offers no IL2CPP/BepInEx 6 setting, just a `BepInEx/` rule and a root rule. Re-deriving a small readable extension beats patching a minified bundle, and adds the plain-DLL rule it lacks.
+**Rejected:** patching the minified MP bundle; adopting GDL (external generator repo).
+
 ## 2026-11-06 - Toolchain: BepInEx 6 bleeding edge, Unity IL2CPP win-x64 (be.793)
 
 **Decision:** The game is IL2CPP (GameAssembly.dll + il2cpp_data, Unity 2022.3.62), so the loader is

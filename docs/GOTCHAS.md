@@ -26,6 +26,8 @@ Traps. Each: **trap -> why -> do instead.**
   against `BepInEx\interop` (net6.0), which exists only after the first launch with BepInEx
   installed. Generation took under a minute on build-host (be.793, 113 DLLs), but give the first `run-test.ps1 -Seconds` 120+ so the
   game is not killed mid-generation. Note: FarmTogether2.exe can relaunch itself, so `game exited early` in session.log does not mean the game is gone; check for a leftover process on build-host.
+- **Vortex cannot install BepInEx 6 IL2CPP for us.** -> Vortex core has no BepInEx support, and the Moonlight Peaks extension (our template) declares no BepInEx dependency or IL2CPP setting; it only places zips. -> BepInEx is installed by `tools/build-host/install-bepinex.ps1`. The FT2 extension also accepts a BepInEx loader pack zip (doorstop_config.ini) and installs it to the game root, but that is a convenience, not a managed dependency.
+- **Vortex extension on build-host loads only after a Vortex restart**, and build-host's Vortex runs as maintainer (`%APPDATA%` = `C:UsersDavidAppDataRoaming`). `deploy-vortex-extension.ps1` replaces only `pluginsarmtogether2`.
 - **Cheats on a hosted farm.** -> A host can enable experimental cheater-kick. -> Test on your own farm.
 
 ## Environment
