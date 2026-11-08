@@ -2,7 +2,7 @@
 id: dk-d5ee05e5
 type: task
 created: 2026-11-07
-status: todo
+status: done
 since: 2026-11-07
 area: vortex
 priority: P1
