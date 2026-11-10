@@ -40,6 +40,14 @@ try {
   $locked = Get-Process LogonUI,LockApp -EA SilentlyContinue | ? { $_.SessionId -eq $d.Id }
   if ($locked -and $d.State -ne 'Active') { Log "$maintainer session $($d.Id) is locked (LockApp/LogonUI present): unlock it once over RDP"; $code = 5; return }
   Log "$maintainer session $($d.Id) state $($d.State); ${ci}: $((@(Get-AnuSessions) | ? { $_.User -ieq $ci } | % Line))"
+  # Steam started by an earlier modded run (cmdline steam://run/<appid>) can carry Doorstop's env into every game it launches.
+  $badSteam = @(Get-CimInstance Win32_Process -Filter "Name='steam.exe'" -EA SilentlyContinue | ? { $_.CommandLine -match 'steam://run/2418520' })
+  if ($badSteam) { Log "WARN: steam.exe PID $($badSteam.ProcessId -join ',') was started with steam://run/2418520; it may suppress BepInEx. Exit Steam from the tray and start it normally (docs/GOTCHAS.md)." }
+  # Without steam_appid.txt a direct exe launch makes Steam close and relaunch the game, and BepInEx is lost.
+  $appId = Join-Path $GameDir 'steam_appid.txt'
+  if (Test-Path -LiteralPath $appId) { Log 'steam_appid.txt present' }
+  elseif ($DryRun) { Log "dry run: would write $appId" }
+  else { [IO.File]::WriteAllText($appId, '2418520', [Text.Encoding]::ASCII); Log "wrote $appId" }
   if ($DryRun) { Log 'dry run: checks passed, nothing switched'; return }
   $switched = $true
   Run-Task $tk.ToDavid
