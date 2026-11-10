@@ -22,22 +22,26 @@ Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` 
 ## Layout
 
 - `scripts/setup/` - owner-run setup for another PC: `install-ft2-vortex-pack.ps1` (runs on the target PC), `build-ft2-pack.ps1` (gathers `dist/ft2-pack/`), `ft2-pack.json` (manifest: BepInEx build, local mod zips + SHA-256, Nexus mod/file ids), `pack-README.txt`, `Install-FT2-Mods.cmd`
-- `tools/` - cross-mod PowerShell tooling and the canonical shared mod files
+- `tools/` - build-host-side and build-host tooling: the canonical shared mod files (`Directory.Build.props`, `pack.template.ps1`), `sync-mod-files.ps1`, `status-mods.ps1`, and `get-game-reference.ps1` (copies BepInEx interop + core DLLs from build-host to `.tmp/game-ref`, git-ignored, for local mod builds)
 - `tools/build-host/` - build-host-side build-host entry points (`run-test`, `deploy`, `setup-rdp`, `install-bepinex`, `deploy-vortex-extension`), `rig.config.psd1` (the rig contract), `rig.ps1` (loader), `build-host.rdp`
-- `tools/get-game-reference.ps1` - copies BepInEx interop + core DLLs from build-host to `.tmp/game-ref` (git-ignored) for local mod builds
-- `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, ft2-game-session, ft2-vortex-session (pack installer session, no game launch; used via `run-test.ps1 -SessionScript`), ft2-test-remote, install-tasks, setup-rdp-remote, `sessions.ps1`, build-host-README
+- `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, ft2-game-session, ft2-vortex-session (pack installer session, no game launch; used via `run-test.ps1 -SessionScript`), ft2-test-remote, install-tasks, setup-rdp-remote, install-bepinex-remote, `rig-config.ps1`, `sessions.ps1`, build-host-README
 - `tools/lib/` - shared script plumbing (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
 - `docs/` - the living-doc set (ARCHITECTURE, DECISIONS, FEATURES, ROADMAP, GOTCHAS)
 - `docs/items/` - Docket work items (managed via `dk` only)
 
 ```
+scripts/
+  setup/          owner-run pack scripts: build-ft2-pack, install-ft2-vortex-pack, ft2-pack.json, Install-FT2-Mods.cmd
 tools/
+  get-game-reference.ps1, pack.template.ps1, sync-mod-files.ps1, status-mods.ps1, Directory.Build.props
   build-host/            build-host side: run-test, deploy, setup-rdp, install-bepinex, rig.config.psd1, rig.ps1, build-host.rdp
-    remote/       build-host side (deployed): sessions, console-switch, rdp-watcher, ft2-*, install-tasks, ...
+    remote/       build-host side (deployed): sessions, console-switch, rdp-watcher, ft2-*, install-bepinex-remote, rig-config, install-tasks, ...
   lib/            owner-run.ps1
 docs/
   items/          Docket items
 ```
+
+Rule: `scripts/` = owner-run setup scripts that run on the owner's or another PC; `tools/` = build-host-side and build-host tooling.
 
 The numbered `NN-*.md` guides sit flat at the root on purpose (root is for configuration and docs).
 

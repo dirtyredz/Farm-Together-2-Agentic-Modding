@@ -19,9 +19,17 @@ Shared files are canonical in `tools/` and distributed by `tools/sync-mod-files.
 
 ```
 build-host: tools/build-host/run-test.ps1 --ssh--> build-host: G:\farm-together-2-ci\ft2-test-remote.ps1
-   wait for CI idle -> take console from cd-ci -> ft2-game-session.ps1 launches the .exe
-   -> screenshot + BepInEx\LogOutput.log -> close game -> console-switch.ps1 hands back to cd-ci
+   wait for CI idle -> take console from cd-ci -> run the session script as maintainer
+   -> wait for done.flag -> collect OutDir -> console-switch.ps1 hands back to cd-ci
 ```
+
+**Session contract.** `run-test.ps1 -SessionScript <file> -SessionArgs '<extra>'` is passed through to
+`ft2-test-remote.ps1` (default `ft2-game-session.ps1`). The session script (a file in the remote
+folder) runs as maintainer on the console with `-OutDir -GameDir -Seconds` plus the extra args, and signals
+completion by writing `done.flag` (`ok` or `error`) into `OutDir`; the remote waits for it (up to
+`Seconds` + 180 s). `ft2-game-session.ps1` launches the game exe, then captures a screenshot and
+`BepInEx\LogOutput.log`. `ft2-vortex-session.ps1` runs the pack installer without launching the game
+(`Seconds` unused) and captures a screenshot, `evidence.txt` and a Vortex log tail.
 
 build-host is Win10 Pro with one console session shared with the CI account `cd-ci`. SYSTEM scheduled tasks
 (`FT2 RDP Watcher`, `Console Handback`, `Console To maintainer`, `Console To CdCi`, `Console Prep RDP`)
