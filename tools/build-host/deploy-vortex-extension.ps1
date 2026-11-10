@@ -86,17 +86,17 @@ if ($DryRun) {
   # Read-only probe: report where it would land and whether it exists. No scp, nothing written.
   $probe = '$p = Join-Path $env:APPDATA ''Vortex\plugins''; if (Test-Path -LiteralPath $p) { ''WOULD_DEPLOY '' + (Join-Path $p ''' + $PluginName + ''') + '' (already present: '' + (Test-Path -LiteralPath (Join-Path $p ''' + $PluginName + ''')) + '')''; exit 0 } else { ''NO_VORTEX_PLUGINS_DIR''; exit 4 }'
   $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))   # avoids ssh quote mangling
-  & $ssh -o BatchMode=yes $HostName "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { Write-Log "$_" }
   Complete-OwnerRun $LASTEXITCODE
 }
 $code = 2
 try {
-  & $ssh -o BatchMode=yes $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
   foreach ($pair in @(@($zip, "$PluginName.zip"), @($remoteScript, 'deploy-vortex-remote.ps1'))) {
-    & $scp -q -o BatchMode=yes $pair[0] "${HostName}:$($rig.RemoteRootScp)/$($pair[1])"
+    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no $pair[0] "${HostName}:$($rig.RemoteRootScp)/$($pair[1])"
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $($pair[1]) failed" }
   }
-  $out = & $ssh -o BatchMode=yes $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)\deploy-vortex-remote.ps1; exit `$LASTEXITCODE" 2>&1
+  $out = & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)\deploy-vortex-remote.ps1; exit `$LASTEXITCODE" 2>&1
   $code = $LASTEXITCODE
   $out | ForEach-Object { Write-Log "$_" }
   if ($code -eq 0) {

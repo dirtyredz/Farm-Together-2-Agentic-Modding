@@ -56,3 +56,4 @@ Traps. Each: **trap -> why -> do instead.**
 - **Interop DLLs have no method bodies.** -> Use a Cpp2IL ISIL dump to read behaviour (guide 09).
 - **`mods/<Name>` builds need reference DLLs on build-host.** -> `tools/get-game-reference.ps1`, then
   `-p:FarmTogether2GamePath=<repo>\.tmp\game-ref` (or set the env var `FarmTogether2GamePath`).
+- **OpenSSH 10.6 prints a post-quantum KEX warning on stderr** (`** WARNING: connection is not using a post-quantum key exchange algorithm`, 5 lines), which scripts treating stderr as fatal turn into exit 2 before the game starts. -> Every ssh/scp call in `tools/` and the mods' `tools/` passes `-o WarnWeakCrypto=no`; do the same in any new call site (`~/.ssh/config` edits are guard-blocked).

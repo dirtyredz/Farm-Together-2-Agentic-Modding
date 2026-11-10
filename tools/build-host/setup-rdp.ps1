@@ -43,14 +43,14 @@ $scp = Find-Tool 'scp'; if (-not $scp) { Complete-OwnerRun 1 'scp not found' }
 $flags = @(); if ($DryRun) { $flags += '-DryRun' }; if ((-not $newPw) -or $DryRun) { $flags += '-NoPassword' }
 # The script goes over as a file (an -EncodedCommand line would exceed the 8191-char command-line limit).
 $rdir = $rig.RemoteRoot
-& $ssh -o BatchMode=yes $HostName "New-Item -ItemType Directory -Force '$rdir' | Out-Null" | Out-Null
+& $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$rdir' | Out-Null" | Out-Null
 foreach ($f in 'remote\setup-rdp-remote.ps1', 'rig.config.psd1') {
-  & $scp -q -o BatchMode=yes (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path $f -Leaf)"
+  & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path $f -Leaf)"
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of $f failed" }
 }
 $stdin = if ($newPw -and -not $DryRun) { $pwPlain } else { '' }
 try {
-  $out = $stdin | & $ssh -o BatchMode=yes $HostName "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $rdir\setup-rdp-remote.ps1 $($flags -join ' ')" 2>&1
+  $out = $stdin | & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $rdir\setup-rdp-remote.ps1 $($flags -join ' ')" 2>&1
   $code = $LASTEXITCODE
   $out | % { Write-Log ([string]$_) }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }

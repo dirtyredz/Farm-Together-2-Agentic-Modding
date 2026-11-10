@@ -28,14 +28,14 @@ if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
 Write-Log "install-bepinex on $HostName ($(if ($DryRun) {'dry run'} else {'execute'}))"
 $code = 2
 try {
-  & $ssh -o BatchMode=yes $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null"
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null"
   foreach ($f in @('remote\install-bepinex-remote.ps1', 'remote\rig-config.ps1', 'rig.config.psd1')) {
-    & $scp -q -o BatchMode=yes (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path -Leaf $f)"
+    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path -Leaf $f)"
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $f failed" }
   }
   $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/install-bepinex-remote.ps1 -GameDir '$GameDir'" +
     $(if ($Build) { " -Build $([int]$Build)" } else { '' }) + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
-  & $ssh -o BatchMode=yes $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
   $code = $LASTEXITCODE
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
 Complete-OwnerRun $code

@@ -27,13 +27,13 @@ if (-not $files) { Complete-OwnerRun 1 'nothing to deploy' }
 Write-Log "Deploy to ${HostName}:$remoteRoot ($(if ($DryRun) {'dry run'} else {'execute'})): $($files.Name -join ', ')"
 if ($DryRun) { Complete-OwnerRun 0 }
 try {
-  & $ssh -o BatchMode=yes $HostName "New-Item -ItemType Directory -Force '$remoteRoot\logs','$remoteRoot\runs' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$remoteRoot\logs','$remoteRoot\runs' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
   foreach ($f in $files) {
     $dest = if ($f.Name -eq 'build-host-README.md') { 'README.md' } else { $f.Name }
-    & $scp -q -o BatchMode=yes $f.FullName "${HostName}:$($rig.RemoteRootScp)/$dest"
+    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no $f.FullName "${HostName}:$($rig.RemoteRootScp)/$dest"
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $($f.Name) failed" }
   }
-  & $ssh -o BatchMode=yes $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $remoteRoot\install-tasks.ps1" 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $remoteRoot\install-tasks.ps1" 2>&1 | ForEach-Object { Write-Log "$_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'install-tasks failed' }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
 Complete-OwnerRun 0

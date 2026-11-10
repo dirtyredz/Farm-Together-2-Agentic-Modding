@@ -35,7 +35,7 @@ try {
   foreach ($sub in 'interop', 'core') {
     $target = Join-Path $bep $sub
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-    & $scp -q -r -o BatchMode=yes "${HostName}:`"$remoteBase/$sub`"" $bep 2>&1 | ForEach-Object { Write-Log "scp: $_" }
+    & $scp -q -r -o BatchMode=yes -o WarnWeakCrypto=no "${HostName}:`"$remoteBase/$sub`"" $bep 2>&1 | ForEach-Object { Write-Log "scp: $_" }
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of $sub failed ($LASTEXITCODE)" }
   }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }

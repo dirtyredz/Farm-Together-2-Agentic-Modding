@@ -37,10 +37,10 @@ Write-Log "run-test $runId ($(if ($DryRun) {'dry run'} else {'execute'})) on $Ho
 $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/ft2-test-remote.ps1 -RunId $runId -Seconds $Seconds -WaitMinutes $WaitMinutes -GameDir '$GameDir'" + $(if ($SessionScript) { " -SessionScript '$SessionScript'" } else { '' }) + $(if ($SessionArgs) { " -SessionArgs '$($SessionArgs.Replace("'","''"))'" } else { '' }) + $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
 $code = 2
 try {
-  & $ssh -o BatchMode=yes $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
+  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
   $code = $LASTEXITCODE
   New-Item -ItemType Directory $dest -Force | Out-Null
-  & $scp -q -r -o BatchMode=yes "${HostName}:$($rig.RemoteRootScp)/runs/$runId/*" $dest 2>&1 | ForEach-Object { Write-Log "scp: $_" }
+  & $scp -q -r -o BatchMode=yes -o WarnWeakCrypto=no "${HostName}:$($rig.RemoteRootScp)/runs/$runId/*" $dest 2>&1 | ForEach-Object { Write-Log "scp: $_" }
   Write-Log "Results: $dest (remote exit $code)"
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
 if ($code -eq 6) { Write-Log "WARN: HAND-BACK FAILED. $($rig.CiUser) is not Active on the build-host console; CI jobs will be refused until fixed (see $($rig.RemoteRoot)/logs/console-switch.log)." }
