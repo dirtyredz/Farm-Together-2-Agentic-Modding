@@ -20,14 +20,6 @@ function New-AnuRunId {
   '{0}-{1}' -f (Get-Date -Format 'yyyyMMdd-HHmmss'), ([guid]::NewGuid().ToString('N').Substring(0, 6))
 }
 
-# A PowerShell single-quoted literal for the remote shell (build-host's ssh shell is PowerShell). Double quotes,
-# line breaks and a trailing backslash cannot survive the second hop (powershell.exe -File) intact, so
-# they are refused rather than mangled.
-function ConvertTo-AnuPsLiteral([string]$Value) {
-  if ($Value -match '["\r\n\0]' -or $Value.EndsWith('\')) { throw "value not allowed in a remote argument (no double quote, line break or trailing backslash): $Value" }
-  "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Value) + "'"
-}
-
 # The remote command line: refuse cleanly if the adapter is not deployed, else run it and pass its exit code back.
 function New-AnuOperationCommand([string]$RemoteRoot, [string]$Adapter, [System.Collections.Specialized.OrderedDictionary]$Parameters) {
   $path = ConvertTo-AnuPsLiteral ($RemoteRoot.TrimEnd('\') + '\' + $Adapter)   # string join: build-host has no G: drive for Join-Path

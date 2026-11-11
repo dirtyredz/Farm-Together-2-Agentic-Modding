@@ -32,3 +32,11 @@ build-host has one console. `cd-ci` (GitHub runner CI account, protected, Autolo
 Game: expected at `G:\SteamLibrary\steamapps\common\Farm Together 2`. maintainer needs a signed-in,
 unlocked session (sign in once over RDP, then close the window; do not sign out).
 Never touched: cd-ci account/Autologon/tasks, the runner, Plex, E:\, G:\Work, C:\ProgramData\CommandDeckCI\.
+
+## Extension replacement
+
+`deploy-vortex-extension-remote.ps1 -ArchivePath <zip> -ExpectedSha256 <hash> [-PluginName farmtogether2] [-DryRun]`
+checks the archive hash and plugin target before replacing only that plugin. It emits
+`DEPLOYED <relative-name> <sha256>` records. Exit 2 means extraction/invalid target, 3 hash mismatch,
+4 missing plugins directory. The parent `tools/build-host/deploy-vortex-extension.ps1` owns logging,
+packaging, transport and per-file verification; its dry-run uses a read-only probe without SCP.

@@ -64,39 +64,38 @@ try {
 } finally { $read.Dispose() }
 
 $remoteZip = "$($rig.RemoteRoot)\$PluginName.zip"
-# Remote script: check the copied zip, resolve maintainer's Vortex plugins dir, verify the target stays
-# inside it, replace only <plugins>\<name>, and list each deployed file with its hash.
-$remote = @"
-`$ErrorActionPreference = 'Stop'
-if ((Get-FileHash -LiteralPath '$remoteZip' -Algorithm SHA256).Hash.ToLowerInvariant() -ne '$($result.sha256)') { Write-Output 'ZIP_HASH_MISMATCH'; exit 3 }
-`$plugins = [IO.Path]::GetFullPath((Join-Path `$env:APPDATA 'Vortex\plugins'))
-if (-not (Test-Path -LiteralPath `$plugins)) { Write-Output "NO_VORTEX_PLUGINS_DIR `$plugins"; exit 4 }
-`$target = [IO.Path]::GetFullPath((Join-Path `$plugins '$PluginName'))
-if ((Split-Path -Parent `$target) -ne `$plugins) { Write-Output "TARGET_ESCAPES `$target"; exit 2 }
-if (Test-Path -LiteralPath `$target) { Remove-Item -LiteralPath `$target -Recurse -Force }
-Expand-Archive -LiteralPath '$remoteZip' -DestinationPath `$target -Force
-Get-ChildItem -LiteralPath `$target -File | ForEach-Object { Write-Output ('DEPLOYED {0} {1}' -f `$_.Name, (Get-FileHash -LiteralPath `$_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()) }
-"@
-$remoteScript = Join-Path $stageRoot 'deploy-remote.ps1'
-Set-Content -LiteralPath $remoteScript -Value $remote -Encoding UTF8
+$remoteScript = Join-Path $PSScriptRoot 'remote/deploy-vortex-extension-remote.ps1'
+try {
+  $remoteCommand = New-AnuExtensionDeployCommand -ScriptPath "$($rig.RemoteRoot)\deploy-vortex-extension-remote.ps1" -ArchivePath $remoteZip -ExpectedSha256 $result.sha256 -PluginName $PluginName
+  $mkdirCommand = "New-Item -ItemType Directory -Force $(ConvertTo-AnuPsLiteral $rig.RemoteRoot) | Out-Null"
+} catch { Complete-OwnerRun 1 $_.Exception.Message }
 
 Write-Log "Target: ${HostName}: Vortex\plugins\$PluginName ($(if ($DryRun) {'dry run'} else {'execute'}))"
 if ($DryRun) {
   # Read-only probe: report where it would land and whether it exists. No scp, nothing written.
   $probe = '$p = Join-Path $env:APPDATA ''Vortex\plugins''; if (Test-Path -LiteralPath $p) { ''WOULD_DEPLOY '' + (Join-Path $p ''' + $PluginName + ''') + '' (already present: '' + (Test-Path -LiteralPath (Join-Path $p ''' + $PluginName + ''')) + '')''; exit 0 } else { ''NO_VORTEX_PLUGINS_DIR''; exit 4 }'
   $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))   # avoids ssh quote mangling
-  Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" | ForEach-Object { Write-Log "$_" }
-  Complete-OwnerRun $LASTEXITCODE
+  try {
+    $probeOutput = Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE"
+    $probeCode = $LASTEXITCODE
+    $probeOutput | ForEach-Object { Write-Log "$_" }
+  } catch { Complete-OwnerRun 2 $_.Exception.Message }
+  if ($probeCode -notin @(0, 4)) { $probeCode = 2 }
+  Complete-OwnerRun $probeCode
 }
 $code = 2
 try {
-  Invoke-AnuSsh -HostName $HostName -Command "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" | ForEach-Object { Write-Log "$_" }
-  foreach ($pair in @(@($zip, "$PluginName.zip"), @($remoteScript, 'deploy-vortex-remote.ps1'))) {
+  Invoke-AnuSsh -HostName $HostName -Command $mkdirCommand | ForEach-Object { Write-Log "$_" }
+  $mkdirCode = $LASTEXITCODE
+  if ($mkdirCode -ne 0) { Complete-OwnerRun 2 "remote directory creation failed (exit $mkdirCode)" }
+  foreach ($pair in @(@($zip, "$PluginName.zip"), @($remoteScript, 'deploy-vortex-extension-remote.ps1'))) {
     Invoke-AnuScp -Arguments @('-q', $pair[0], "${HostName}:$($rig.RemoteRootScp)/$($pair[1])") | ForEach-Object { Write-Log "scp: $_" }
-    if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $($pair[1]) failed" }
+    $copyCode = $LASTEXITCODE
+    if ($copyCode -ne 0) { Complete-OwnerRun 2 "scp $($pair[1]) failed" }
   }
-  $out = Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)\deploy-vortex-remote.ps1; exit `$LASTEXITCODE"
+  $out = Invoke-AnuSsh -HostName $HostName -Command $remoteCommand
   $code = $LASTEXITCODE
+  if ($code -notin @(0, 2, 3, 4)) { $code = 2 }
   $out | ForEach-Object { Write-Log "$_" }
   if ($code -eq 0) {
     $deployed = @{}

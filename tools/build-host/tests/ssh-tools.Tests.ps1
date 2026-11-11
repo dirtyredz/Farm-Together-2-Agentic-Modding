@@ -85,3 +85,17 @@ Describe 'Test-AnuSshOptionSupport (real local probe, no connection)' {
     Test-AnuSshOptionSupport $git | Should Be ''
   }
 }
+
+Describe 'shared remote literal serialization' {
+  It 'preserves spaces, apostrophes and dollar signs as literal data' {
+    $value = 'G:\owner''s $space\extension.zip'
+    $literal = ConvertTo-AnuPsLiteral $value
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($literal, [ref]$null, [ref]$null)
+    $ast.EndBlock.Statements[0].PipelineElements[0].Expression.SafeGetValue() | Should Be $value
+    (New-AnuExtensionDeployCommand $value $value 'hash' 'name') | Should Match "owner''s"
+  }
+  It 'rejects unsupported characters and commands over 8000 characters' {
+    foreach ($value in @('bad"quote',"bad`nline",'trailing\')) { { ConvertTo-AnuPsLiteral $value } | Should Throw }
+    { New-AnuExtensionDeployCommand ('x' * 8000) 'zip' 'hash' 'name' } | Should Throw '8000'
+  }
+}
