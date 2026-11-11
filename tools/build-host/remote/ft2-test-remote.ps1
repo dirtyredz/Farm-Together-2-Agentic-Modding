@@ -3,7 +3,7 @@
   ON build-host: the GAME TEST operation - one unattended Farm Together 2 launch, time-sharing the console with cd-ci.
 .DESCRIPTION
   Called by tools/build-host/run-test.ps1 over ssh (via operation-run.ps1). Supplies the game checks and the fixed
-  ft2-game-session.ps1 task action to Invoke-AnuConsoleSession (console-session.ps1), which owns the CI wait,
+  ft2-game-session.ps1 invocation to Invoke-AnuConsoleSession (console-session.ps1), which owns the CI wait,
   the console switch and the verified hand-back. Output: runs\<RunId>\ (run.log, session.log, evidence, done.flag).
   Completion deadline: Seconds + 180.
   Exit codes: 0 ok; 1 invalid input / game missing; 3 CI busy past timeout or another FT2 operation running;
@@ -36,11 +36,7 @@ $check = {
   if ($LASTEXITCODE -ne 0) { Write-AnuRunLog "FAILED: game checks (exit $LASTEXITCODE; see session.log)"; return 1 }
   0
 }
-$action = {
-  param($OutDir)
-  $a = "-NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-AnuTaskArgument $session) -OutDir $(ConvertTo-AnuTaskArgument $OutDir) -GameDir $(ConvertTo-AnuTaskArgument $GameDir) -Seconds $Seconds"
-  New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $a
-}
-$code = Invoke-AnuConsoleSession -Rig $rig -RunId $RunId -WaitMinutes $WaitMinutes -TimeoutSeconds ($Seconds + 180) -DryRun:$DryRun -CheckOperation $check -CreateSessionAction $action -Root $root
+$invocation = @{ ScriptPath = $session; Arguments = @{ GameDir = $GameDir; Seconds = $Seconds } }
+$code = Invoke-AnuConsoleSession -Rig $rig -RunId $RunId -WaitMinutes $WaitMinutes -TimeoutSeconds ($Seconds + 180) -DryRun:$DryRun -CheckOperation $check -SessionInvocation $invocation -Root $root
 Write-AnuRunLog $(if ($code -eq 0) { 'OK (exit 0)' } else { "FAILED (exit $code)" })
 exit $code

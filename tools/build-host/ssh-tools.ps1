@@ -92,10 +92,3 @@ function ConvertTo-AnuPsLiteral([string]$Value) {
   if ($Value -match '["\r\n\0]' -or $Value.EndsWith('\')) { throw "value not allowed in a remote argument (no double quote, line break or trailing backslash): $Value" }
   "'" + [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Value) + "'"
 }
-
-
-function New-AnuExtensionDeployCommand([string]$ScriptPath, [string]$ArchivePath, [string]$ExpectedSha256, [string]$PluginName) {
-  $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-AnuPsLiteral $ScriptPath) -ArchivePath $(ConvertTo-AnuPsLiteral $ArchivePath) -ExpectedSha256 $(ConvertTo-AnuPsLiteral $ExpectedSha256) -PluginName $(ConvertTo-AnuPsLiteral $PluginName); exit `$LASTEXITCODE"
-  if ($cmd.Length -gt 8000) { throw 'remote command exceeds 8000-char ssh limit' }
-  $cmd
-}

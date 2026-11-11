@@ -3,7 +3,7 @@
 # operation checks -> console to maintainer -> the transient operation task runs as maintainer -> wait for
 # done.flag -> remove the task -> ALWAYS hand the console back to cd-ci and verify it.
 # Operations (ft2-test-remote.ps1, ft2-vortex-remote.ps1) supply only their checks and their fixed
-# task action; they never receive script names or argument strings from ssh.
+# session invocation; they never receive script names or argument strings from ssh.
 # Statuses: 0 ok (or dry-run checks passed); 1 invalid input / prerequisite; 3 CI busy past the wait,
 # or another FT2 operation task already running; 4 no maintainer session; 5 maintainer session locked;
 # 6 HAND-BACK FAILED (cd-ci not Active on console); 7 acquisition, operation, cleanup or completion timeout.
@@ -28,8 +28,25 @@ function New-AnuRunDir([string]$Root, [string]$RunId) {
 # One argument for a scheduled-task command line (parsed by powershell.exe as a Windows command line).
 # Double quotes and a trailing backslash cannot be carried safely, so they are refused, never mangled.
 function ConvertTo-AnuTaskArgument([string]$Value) {
-  if ($Value -match '["\r\n]' -or $Value.EndsWith('\')) { throw "value not allowed in a task argument (no double quote, line break or trailing backslash): $Value" }
+  if ($Value -match '["\r\n\0]' -or $Value.EndsWith('\')) { throw "value not allowed in a task argument (no double quote, line break, NUL or trailing backslash): $Value" }
   '"' + $Value + '"'
+}
+
+# Task Scheduler objects and command-line serialization stay inside this mechanism.
+function New-AnuSessionTaskAction([hashtable]$SessionInvocation, [string]$OutDir) {
+  if ($SessionInvocation.ScriptPath -isnot [string] -or -not $SessionInvocation.ScriptPath -or
+      $SessionInvocation.Arguments -isnot [hashtable]) { throw 'session invocation requires ScriptPath and an Arguments hashtable' }
+  $parts = @('-NoProfile -ExecutionPolicy Bypass -File', (ConvertTo-AnuTaskArgument $SessionInvocation.ScriptPath),
+    '-OutDir', (ConvertTo-AnuTaskArgument $OutDir))
+  foreach ($name in @($SessionInvocation.Arguments.Keys | Sort-Object)) {
+    if ($name -notmatch '^[A-Za-z][A-Za-z0-9]*$' -or $name -ieq 'OutDir') { throw "invalid session argument name: $name" }
+    $value = $SessionInvocation.Arguments[$name]
+    if ($value -is [bool]) { if ($value) { $parts += "-$name" }; continue }
+    if ($value -isnot [string] -and $value -isnot [int]) { throw "unsupported session argument type: $name" }
+    $parts += "-$name"
+    $parts += ConvertTo-AnuTaskArgument ([string]$value)
+  }
+  New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ($parts -join ' ')
 }
 
 function Wait-AnuConsoleOwner([string]$User, [int]$Seconds) {
@@ -70,11 +87,11 @@ function Read-AnuDoneFlag([string]$Path) {
 }
 
 # Console to maintainer, register + start the operation task, wait for done.flag. Returns 0 or 7.
-function Invoke-AnuConsoleOperation([hashtable]$Rig, [string]$OutDir, [int]$TimeoutSeconds, [scriptblock]$CreateSessionAction) {
+function Invoke-AnuConsoleOperation([hashtable]$Rig, [string]$OutDir, [int]$TimeoutSeconds, [hashtable]$SessionInvocation) {
   Invoke-AnuSwitchTask $Rig.Tasks.ToDavid
   if (-not (Wait-AnuConsoleOwner $Rig.DavidUser 20)) { Write-AnuRunLog "FAILED: $($Rig.DavidUser) is not Active on console after switch"; return 7 }
   Write-AnuRunLog "$($Rig.DavidUser) on console"
-  $act = & $CreateSessionAction $OutDir
+  $act = New-AnuSessionTaskAction $SessionInvocation $OutDir
   $pr = New-ScheduledTaskPrincipal -UserId $Rig.DavidAccount -LogonType Interactive
   Register-ScheduledTask -TaskName $Rig.Tasks.GameSession -Action $act -Principal $pr -Force | Out-Null
   $script:AnuTaskRegistered = $true
@@ -104,12 +121,12 @@ function Invoke-AnuConsoleHandBack([hashtable]$Rig) {
 }
 
 # The mechanism. CheckOperation { param($OutDir) ... ; return 0|1 } runs read-only checks (also in a dry run).
-# CreateSessionAction { param($OutDir) New-ScheduledTaskAction ... } builds the fixed operation's task action.
+# SessionInvocation contains ScriptPath and Arguments (strings, integers or boolean switches).
 # Never exits; returns the status for the adapter to exit with.
 function Invoke-AnuConsoleSession {
   param([Parameter(Mandatory)][hashtable]$Rig, [Parameter(Mandatory)][string]$RunId, [int]$WaitMinutes = 30,
     [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$DryRun,
-    [Parameter(Mandatory)][scriptblock]$CheckOperation, [Parameter(Mandatory)][scriptblock]$CreateSessionAction,
+    [Parameter(Mandatory)][scriptblock]$CheckOperation, [Parameter(Mandatory)][hashtable]$SessionInvocation,
     [string]$Root = $PSScriptRoot)
   $script:AnuRunLog = $null
   try { $out = New-AnuRunDir $Root $RunId } catch { Write-AnuRunLog "FAILED: $($_.Exception.Message)"; return 1 }
@@ -124,7 +141,7 @@ function Invoke-AnuConsoleSession {
   if ($DryRun) { Write-AnuRunLog 'dry run: checks passed, nothing switched'; return 0 }
 
   $code = 7
-  try { $code = Invoke-AnuConsoleOperation $Rig $out $TimeoutSeconds $CreateSessionAction }
+  try { $code = Invoke-AnuConsoleOperation $Rig $out $TimeoutSeconds $SessionInvocation }
   catch { Write-AnuRunLog "FAILED: $($_.Exception.Message)"; $code = 7 }
   finally {
     # Independent: a cleanup failure must never skip the hand-back. Hand-back is required from the

@@ -42,10 +42,13 @@ new `runs\<RunId>\` (safe name, never reused) + `run.log` -> wait for CI idle (n
 running (exit 3, left alone) -> maintainer must have a session (4) that is not locked (5) -> the adapter's
 read-only checks (the session script's `-DryRun`) -> **dry run stops here**: no task registered or
 removed, no switch, no launch. Otherwise: hand-back becomes required -> `FT2 Console To maintainer` -> register
-and start the operation task as maintainer (the adapter builds its fixed action) -> wait for `done.flag` up to
+and start the operation task as maintainer -> wait for `done.flag` up to
 the adapter's deadline -> remove the task and, independently, `FT2 Console To CdCi` + verify cd-ci is
 Active on the console. A cleanup failure cannot skip the hand-back. The function returns a status; the
 adapter prints the final OK/FAILED line and exits.
+Adapters supply a plain invocation hashtable: their fixed session script path and typed arguments
+(strings, integers and boolean switches). The console mechanism adds `OutDir`, serializes the command
+line and builds the scheduled-task action internally; no Task Scheduler objects cross this seam.
 
 **Operations.** Game: checks the exe and warns about a Steam started by a modded run; the session writes
 `steam_appid.txt` if missing (only the game operation prepares Steam), launches the exe, captures a
@@ -128,4 +131,6 @@ Vortex still owns install, enable and deployment; the Nexus ordering and timing 
 build-host extension deployment copies the checked-in remote replacement script and passes typed literal
 arguments through the shared serializer (8,000-character limit). The remote script checks archive
 hash and target containment before replacement; the parent verifies every deployed file's hash.
+The extension-specific command builder lives in `deploy-vortex-extension.ps1`; `ssh-tools.ps1`
+owns transport selection/invocation and generic literal serialization only.
 Dry-run keeps the small read-only first-use probe and performs no SCP.

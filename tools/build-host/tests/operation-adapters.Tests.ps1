@@ -47,6 +47,36 @@ Describe 'ft2-vortex-session.ps1 -DryRun' {
 }
 
 Describe 'adapters' {
+  It 'hands plain invocation data to the mechanism for both fixed operations' {
+    $copy = Join-Path $TestDrive 'adapter'; Copy-Rig $copy
+    foreach ($file in @('ft2-test-remote.ps1', 'ft2-vortex-remote.ps1', 'rig-config.ps1', 'sessions.ps1')) {
+      Copy-Item (Join-Path $remote $file) $copy
+    }
+    @'
+function Write-AnuRunLog { }
+function Invoke-AnuConsoleSession {
+  param($Rig, $RunId, $WaitMinutes, $TimeoutSeconds, [switch]$DryRun, $CheckOperation, [hashtable]$SessionInvocation, $Root)
+  $SessionInvocation | Export-Clixml (Join-Path $Root 'invocation.xml')
+  0
+}
+'@ | Set-Content (Join-Path $copy 'console-session.ps1')
+    Invoke-Script (Join-Path $copy 'ft2-test-remote.ps1') @{ RunId = 'game'; GameDir = 'literal $game'; Seconds = 17 } | Should Be 0
+    $data = Import-Clixml (Join-Path $copy 'invocation.xml')
+    $data.ScriptPath | Should Be (Join-Path $copy 'ft2-game-session.ps1')
+    $data.Arguments.GameDir | Should Be 'literal $game'
+    $data.Arguments.Seconds | Should Be 17
+    ($data.Arguments.Seconds -is [int]) | Should Be $true
+    foreach ($skip in @($true, $false)) {
+      Invoke-Script (Join-Path $copy 'ft2-vortex-remote.ps1') @{ RunId = 'vortex'; GameDir = 'game'; PackDir = 'pack'; InstallTimeoutSeconds = 23; SkipNexus = $skip } | Should Be 0
+      $data = Import-Clixml (Join-Path $copy 'invocation.xml')
+      $data.ScriptPath | Should Be (Join-Path $copy 'ft2-vortex-session.ps1')
+      $data.Arguments.PackDir | Should Be 'pack'
+      $data.Arguments.InstallTimeoutSeconds | Should Be 23
+      $data.Arguments.SkipNexus | Should Be $skip
+      ($data.Arguments.SkipNexus -is [bool]) | Should Be $true
+      $data.Arguments.ContainsKey('Seconds') | Should Be $false
+    }
+  }
   It 'game deadline is Seconds + 180, Vortex deadline is InstallTimeoutSeconds + 180, Vortex PackDir defaults to <RemoteRoot>\pack' {
     $g = Get-Content (Join-Path $remote 'ft2-test-remote.ps1') -Raw
     $v = Get-Content (Join-Path $remote 'ft2-vortex-remote.ps1') -Raw

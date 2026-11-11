@@ -34,6 +34,10 @@ by `git ls-files --cached --others --exclude-standard` at this refresh (ignored 
 - `tools/build-host/remote/` - build-host-side files: `build-host-README.md`, `console-session.ps1`, `console-switch.ps1`, `deploy-vortex-extension-remote.ps1`, `ft2-game-session.ps1`, `ft2-test-remote.ps1`, `ft2-vortex-remote.ps1`, `ft2-vortex-session.ps1`, `install-bepinex-remote.ps1`, `install-tasks.ps1`, `rdp-watcher.ps1`, `rig-config.ps1`, `sessions.ps1`, `setup-rdp-remote.ps1`. Deploy is flat under the configured RemoteRoot; setup-rdp sends its own remote script.
 - `tools/build-host/tests/` - offline Pester ssh resolution, operation dispatch/adapters, console session and extension-deployment tests. Never deployed.
 
+The remote adapters pass plain session script/typed-argument data to `console-session.ps1`, which
+owns task-action construction and serialization. The extension deployment command builder stays
+inside `deploy-vortex-extension.ps1`, beside its sole caller, rather than in the shared ssh transport.
+
 <!-- layout-tree begin -->
 ```text
 .editorconfig

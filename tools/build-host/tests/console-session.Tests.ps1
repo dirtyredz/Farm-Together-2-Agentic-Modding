@@ -8,12 +8,20 @@ $rig = @{ DavidUser = 'maintainer'; CiUser = 'cd-ci'; DavidAccount = 'build-host
   Tasks = @{ GameSession = 'FT2 Game Session'; ToDavid = 'FT2 Console To maintainer'; ToCdCi = 'FT2 Console To CdCi' } }
 
 function Invoke-Session([string]$Flag = 'ok', [switch]$DryRun, [int]$Timeout = 10) {
-  $act = { param($OutDir) if ($Flag) { Set-Content -LiteralPath (Join-Path $OutDir 'done.flag') -Value $Flag }; New-ScheduledTaskAction -Execute 'ACTION.exe' }.GetNewClosure()
+  $check = { param($OutDir) if ($Flag) { Set-Content -LiteralPath (Join-Path $OutDir 'done.flag') -Value $Flag }; 0 }.GetNewClosure()
   $script:runN++
   Invoke-AnuConsoleSession -Rig $rig -RunId "t$($script:runN)" -WaitMinutes 0 -TimeoutSeconds $Timeout -DryRun:$DryRun `
-    -CheckOperation { param($OutDir) 0 } -CreateSessionAction $act -Root $TestDrive
+    -CheckOperation $check -SessionInvocation @{ ScriptPath = 'session.ps1'; Arguments = @{} } -Root $TestDrive
 }
 $script:runN = 0
+
+Describe 'plain session invocation seam' {
+  It 'accepts invocation data without a task-action callback' {
+    $parameters = (Get-Command Invoke-AnuConsoleSession).Parameters
+    $parameters.ContainsKey('SessionInvocation') | Should Be $true
+    $parameters.ContainsKey('CreateSessionAction') | Should Be $false
+  }
+}
 
 Describe 'Invoke-AnuConsoleSession' {
   Mock Write-Host {}
@@ -36,7 +44,7 @@ Describe 'Invoke-AnuConsoleSession' {
   Context 'success: switches to maintainer, runs the task, removes it, hands back to cd-ci' { It 'behaves' {
     Invoke-Session 'ok' | Should Be 0
     Assert-MockCalled Start-ScheduledTask -ParameterFilter { $TaskName -eq 'FT2 Console To maintainer' } -Times 1 -Exactly -Scope It
-    Assert-MockCalled Register-ScheduledTask -ParameterFilter { $TaskName -eq 'FT2 Game Session' -and $Action.Execute -eq 'ACTION.exe' } -Times 1 -Exactly -Scope It
+    Assert-MockCalled Register-ScheduledTask -ParameterFilter { $TaskName -eq 'FT2 Game Session' -and $Action.Execute -eq 'powershell.exe' } -Times 1 -Exactly -Scope It
     Assert-MockCalled Unregister-ScheduledTask -Times 1 -Exactly -Scope It
     Assert-MockCalled Start-ScheduledTask -ParameterFilter { $TaskName -eq 'FT2 Console To CdCi' } -Times 1 -Exactly -Scope It
   } }
@@ -90,13 +98,13 @@ Describe 'Invoke-AnuConsoleSession' {
   } }
 
   Context 'an invalid or reused RunId is 1' { It 'behaves' {
-    Invoke-AnuConsoleSession -Rig $rig -RunId '..\x' -TimeoutSeconds 5 -CheckOperation { 0 } -CreateSessionAction { } -Root $TestDrive | Should Be 1
+    Invoke-AnuConsoleSession -Rig $rig -RunId '..\x' -TimeoutSeconds 5 -CheckOperation { 0 } -SessionInvocation @{ ScriptPath = 'session.ps1'; Arguments = @{} } -Root $TestDrive | Should Be 1
     $null = New-Item -ItemType Directory (Join-Path $TestDrive 'runs\dup') -Force
-    Invoke-AnuConsoleSession -Rig $rig -RunId 'dup' -TimeoutSeconds 5 -CheckOperation { 0 } -CreateSessionAction { } -Root $TestDrive | Should Be 1
+    Invoke-AnuConsoleSession -Rig $rig -RunId 'dup' -TimeoutSeconds 5 -CheckOperation { 0 } -SessionInvocation @{ ScriptPath = 'session.ps1'; Arguments = @{} } -Root $TestDrive | Should Be 1
   } }
 
   Context 'a failing operation check is returned before anything switches' { It 'behaves' {
-    Invoke-AnuConsoleSession -Rig $rig -RunId 'chk' -WaitMinutes 0 -TimeoutSeconds 5 -CheckOperation { param($o) 1 } -CreateSessionAction { } -Root $TestDrive | Should Be 1
+    Invoke-AnuConsoleSession -Rig $rig -RunId 'chk' -WaitMinutes 0 -TimeoutSeconds 5 -CheckOperation { param($o) 1 } -SessionInvocation @{ ScriptPath = 'session.ps1'; Arguments = @{} } -Root $TestDrive | Should Be 1
     Assert-MockCalled Start-ScheduledTask -Times 0 -Exactly -Scope It
   } }
 }
@@ -108,5 +116,43 @@ Describe 'ConvertTo-AnuTaskArgument' {
   It 'refuses double quotes and a trailing backslash' {
     { ConvertTo-AnuTaskArgument 'a"b' } | Should Throw
     { ConvertTo-AnuTaskArgument 'G:\dir\' } | Should Throw
+  }
+}
+
+Describe 'session invocation serialization' {
+  It 'round-trips typed arguments through powershell.exe without interpreting path contents' {
+    $fixture = Join-Path $TestDrive 'session fixture.ps1'
+    @'
+param([string]$OutDir, [string]$GameDir, [int]$Seconds, [switch]$SkipNexus)
+@{ OutDir = $OutDir; GameDir = $GameDir; Seconds = $Seconds; SkipNexus = [bool]$SkipNexus } | ConvertTo-Json -Compress
+'@ | Set-Content -LiteralPath $fixture
+    $literal = 'G:\owner''s $space; & folder'
+    foreach ($skip in @($true, $false)) {
+      $action = New-AnuSessionTaskAction @{ ScriptPath = $fixture; Arguments = @{ GameDir = $literal; Seconds = 42; SkipNexus = $skip } } $TestDrive
+      $start = New-Object System.Diagnostics.ProcessStartInfo
+      $start.FileName = Join-Path $PSHOME 'powershell.exe'
+      $start.Arguments = $action.Arguments
+      $start.UseShellExecute = $false
+      $start.CreateNoWindow = $true
+      $start.RedirectStandardOutput = $true
+      $process = [Diagnostics.Process]::Start($start)
+      try {
+        $result = $process.StandardOutput.ReadToEnd() | ConvertFrom-Json
+        $process.WaitForExit()
+        $process.ExitCode | Should Be 0
+        $result.OutDir | Should Be ([string]$TestDrive)
+        $result.GameDir | Should Be $literal
+        $result.Seconds | Should Be 42
+        $result.SkipNexus | Should Be $skip
+      } finally { if (-not $process.HasExited) { $process.Kill(); $process.WaitForExit() }; $process.Dispose() }
+    }
+  }
+  It 'rejects unsafe names, values, and non-data objects before creating an action' {
+    Mock New-ScheduledTaskAction {}
+    foreach ($arguments in @(@{ 'x -Bad' = 'value' }, @{ OutDir = 'override' }, @{ Value = { 'code' } },
+        @{ Value = 'bad"quote' }, @{ Value = "bad`nline" }, @{ Value = 'trailing\' }, @{ Value = "bad`0nul" })) {
+      { New-AnuSessionTaskAction @{ ScriptPath = 'session.ps1'; Arguments = $arguments } 'out' } | Should Throw
+    }
+    Assert-MockCalled New-ScheduledTaskAction -Times 0 -Exactly -Scope It
   }
 }

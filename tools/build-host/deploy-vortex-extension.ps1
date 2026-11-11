@@ -23,6 +23,12 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\lib\owner-run.ps1')
 . (Join-Path $PSScriptRoot 'rig.ps1')
+function New-AnuExtensionDeployCommand([string]$ScriptPath, [string]$ArchivePath, [string]$ExpectedSha256, [string]$PluginName) {
+  $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-AnuPsLiteral $ScriptPath) -ArchivePath $(ConvertTo-AnuPsLiteral $ArchivePath) -ExpectedSha256 $(ConvertTo-AnuPsLiteral $ExpectedSha256) -PluginName $(ConvertTo-AnuPsLiteral $PluginName); exit `$LASTEXITCODE"
+  if ($cmd.Length -gt 8000) { throw 'remote command exceeds 8000-char ssh limit' }
+  $cmd
+}
+
 Initialize-OwnerRun 'deploy-vortex-extension'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }

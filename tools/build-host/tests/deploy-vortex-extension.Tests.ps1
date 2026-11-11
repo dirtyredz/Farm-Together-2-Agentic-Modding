@@ -1,5 +1,16 @@
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $here '../ssh-tools.ps1')
+# Load only the builder, without executing the deployment entry point.
+$deployAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $here '../deploy-vortex-extension.ps1'), [ref]$null, [ref]$null)
+$builder = $deployAst.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'New-AnuExtensionDeployCommand' }, $true)
+. ([scriptblock]::Create($builder.Extent.Text))
+Describe 'Extension deployment command' {
+  It 'preserves literal paths and rejects oversized commands' {
+    $value = 'G:\owner''s $space\extension.zip'
+    (New-AnuExtensionDeployCommand $value $value 'hash' 'name') | Should Match "owner''s"
+    { New-AnuExtensionDeployCommand ('x' * 8000) 'zip' 'hash' 'name' } | Should Throw '8000'
+  }
+}
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 Describe 'Remote extension replacement (isolated APPDATA)' {
   BeforeEach {

@@ -3,7 +3,7 @@
   ON build-host: the VORTEX INSTALL operation - run the FT2 Vortex pack installer as maintainer, time-sharing the console with cd-ci.
 .DESCRIPTION
   Called by tools/build-host/run-vortex-install.ps1 over ssh (via operation-run.ps1). Supplies the pack checks and the
-  fixed ft2-vortex-session.ps1 task action to Invoke-AnuConsoleSession (console-session.ps1), which owns the CI
+  fixed ft2-vortex-session.ps1 invocation to Invoke-AnuConsoleSession (console-session.ps1), which owns the CI
   wait, the console switch and the verified hand-back. Never prepares Steam and never launches the game.
   The pack must already be at PackDir: tools/build-host/deploy-pack.ps1 puts it there. Output: runs\<RunId>\.
   Deadlines: the installer subprocess gets InstallTimeoutSeconds; the console session InstallTimeoutSeconds + 180.
@@ -29,19 +29,15 @@ if (-not $GameDir) { $GameDir = $rig.GameDir }
 if (-not $PackDir) { $PackDir = Join-Path $rig.RemoteRoot 'pack' }
 $session = Join-Path $root 'ft2-vortex-session.ps1'
 
-function Get-VortexSessionArgs([string]$OutDir) {
-  $a = "-NoProfile -ExecutionPolicy Bypass -File $(ConvertTo-AnuTaskArgument $session) -OutDir $(ConvertTo-AnuTaskArgument $OutDir) " +
-    "-GameDir $(ConvertTo-AnuTaskArgument $GameDir) -PackDir $(ConvertTo-AnuTaskArgument $PackDir) -InstallTimeoutSeconds $InstallTimeoutSeconds"
-  if ($SkipNexus) { $a += ' -SkipNexus' }
-  $a
-}
 $check = {
   param($OutDir)
   & $session -OutDir $OutDir -GameDir $GameDir -PackDir $PackDir -InstallTimeoutSeconds $InstallTimeoutSeconds -SkipNexus:$SkipNexus -DryRun | ForEach-Object { Write-AnuRunLog "check: $_" }
   if ($LASTEXITCODE -ne 0) { Write-AnuRunLog "FAILED: pack checks (exit $LASTEXITCODE; run tools\build-host\deploy-pack.ps1 first if the pack is missing)"; return 1 }
   0
 }
-$action = { param($OutDir) New-ScheduledTaskAction -Execute 'powershell.exe' -Argument (Get-VortexSessionArgs $OutDir) }
-$code = Invoke-AnuConsoleSession -Rig $rig -RunId $RunId -WaitMinutes $WaitMinutes -TimeoutSeconds ($InstallTimeoutSeconds + 180) -DryRun:$DryRun -CheckOperation $check -CreateSessionAction $action -Root $root
+$invocation = @{ ScriptPath = $session; Arguments = @{
+  GameDir = $GameDir; PackDir = $PackDir; InstallTimeoutSeconds = $InstallTimeoutSeconds; SkipNexus = [bool]$SkipNexus
+} }
+$code = Invoke-AnuConsoleSession -Rig $rig -RunId $RunId -WaitMinutes $WaitMinutes -TimeoutSeconds ($InstallTimeoutSeconds + 180) -DryRun:$DryRun -CheckOperation $check -SessionInvocation $invocation -Root $root
 Write-AnuRunLog $(if ($code -eq 0) { 'OK (exit 0)' } else { "FAILED (exit $code)" })
 exit $code
