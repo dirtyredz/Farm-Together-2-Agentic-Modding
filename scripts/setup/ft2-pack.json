@@ -23,7 +23,7 @@
       "name": "Fieldwork",
       "version": "1.0.0",
       "file": "Fieldwork-1.0.0.zip",
-      "sha256": "dd25bc29ef42297b186415aee87e5baeff56954e9cf45d6d986cc638450d9a90",
+      "sha256": "d2c0cf1618370af8baaf6feee79beab3bfe469b40673f5d68282315fd6bdf4e7",
       "buildFrom": "mods/Fieldwork/dist/Fieldwork-1.0.0.zip"
     },
     {
