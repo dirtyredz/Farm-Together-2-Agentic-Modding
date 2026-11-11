@@ -16,8 +16,22 @@
       "name": "ClickToChoose",
       "version": "1.0.0",
       "file": "ClickToChoose-1.0.0.zip",
-      "sha256": "aecf30391406789cc2f89c00b21f89cf5b6d0bf2683ef4962c48ea92363ce5b5",
+      "sha256": "15f982c25e15a792263002fcdd1574d4eabc9011e6d7a1736798f05b4ba3adb1",
       "buildFrom": "mods/ClickToChoose/dist/ClickToChoose-1.0.0.zip"
+    },
+    {
+      "name": "Fieldwork",
+      "version": "1.0.0",
+      "file": "Fieldwork-1.0.0.zip",
+      "sha256": "dd25bc29ef42297b186415aee87e5baeff56954e9cf45d6d986cc638450d9a90",
+      "buildFrom": "mods/Fieldwork/dist/Fieldwork-1.0.0.zip"
+    },
+    {
+      "name": "ModsMenu",
+      "version": "1.0.0",
+      "file": "ModsMenu-1.0.0.zip",
+      "sha256": "10d32933709e7ad1bc6c4aa5bfd4ca98efbc078782c0fea13be0d66983d45b35",
+      "buildFrom": "mods/ModsMenu/dist/ModsMenu-1.0.0.zip"
     }
   ],
   "nexusMods": [
@@ -25,9 +39,6 @@
     { "modId": 17, "fileId": 33, "name": "Farmhand Speed Controller",   "version": "1.0.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
     { "modId": 13, "fileId": 32, "name": "PlayerMovementSpeedController", "version": "1.1.1", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP; page says it is compatible with TractorSpeedController" },
     { "modId": 12, "fileId": 31, "name": "TractorSpeedController",      "version": "1.5.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
-    { "modId": 10, "fileId": 29, "name": "AutoFarmFlowers",             "version": "1.9.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
-    { "modId": 11, "fileId": 30, "name": "AutoFarmTrees",               "version": "1.6.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
-    { "modId": 9,  "fileId": 27, "name": "AutoFarmAnimals",             "version": "1.10.0", "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" },
     { "modId": 7,  "fileId": 21, "name": "Increase Max FarmHands Mod",  "version": "2",     "checked": "2026-11-07", "requires": "BepInEx 6 IL2CPP" }
   ]
 }
