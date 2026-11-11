@@ -29,7 +29,10 @@ folder) runs as maintainer on the console with `-OutDir -GameDir -Seconds` plus 
 completion by writing `done.flag` (`ok` or `error`) into `OutDir`; the remote waits for it (up to
 `Seconds` + 180 s). `ft2-game-session.ps1` launches the game exe, then captures a screenshot and
 `BepInEx\LogOutput.log`. `ft2-vortex-session.ps1` runs the pack installer without launching the game
-(`Seconds` unused) and captures a screenshot, `evidence.txt` and a Vortex log tail.
+(`Seconds` unused) and captures a screenshot, `evidence.txt` and a Vortex log tail. It reads the pack from
+`<RemoteRoot>\pack`, which `tools/build-host/deploy-pack.ps1` puts there (copies `dist/ft2-pack` after
+`build-ft2-pack.ps1`, verifies SHA-256 of every file on build-host, swaps it in only on success). The Vortex rig
+test is: build pack -> `deploy-pack.ps1` -> `run-test.ps1 -SessionScript ft2-vortex-session.ps1`.
 
 build-host is Win10 Pro with one console session shared with the CI account `cd-ci`. SYSTEM scheduled tasks
 (`FT2 RDP Watcher`, `Console Handback`, `Console To maintainer`, `Console To CdCi`, `Console Prep RDP`)
