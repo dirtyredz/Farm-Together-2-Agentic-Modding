@@ -1,5 +1,5 @@
 {
-  "_comment": "Manifest for the FT2 Vortex pack. install-ft2-vortex-pack.ps1 reads it from the pack folder; build-ft2-pack.ps1 copies it there and gathers the zips it names. Edit this file to change what gets installed; the scripts hold no mod list.",
+  "_comment": "Manifest for the FT2 Vortex pack. install-ft2-vortex-pack.ps1 reads it from the pack folder; build-ft2-pack.ps1 copies it there and gathers the zips it names. Edit this file to change what gets installed; the scripts hold no mod list. The loader object is also the build-host installer pin (tools/build-host/install-bepinex.ps1 and deploy.ps1 ship it to build-host as bepinex-loader.json).",
   "extension": {
     "name": "FarmTogether2Vortex",
     "buildFrom": "mods/FarmTogether2Vortex/dist/FarmTogether2Vortex-*.zip"

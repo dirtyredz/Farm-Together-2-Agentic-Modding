@@ -24,6 +24,10 @@ Choices worth not re-litigating, newest first.
 **Decision:** The game is IL2CPP (GameAssembly.dll + il2cpp_data, Unity 2022.3.62), so the loader is
 BepInEx 6 bleeding edge `Unity.IL2CPP-win-x64`, build 793 (`6.0.0-be.793+dbc82f0`) installed on build-host by
 `tools/build-host/install-bepinex.ps1`. Mods target net6.0 and reference `BepInEx\interop` + `BepInEx\core`.
+**One pin, two consumers:** the `loader` object of `scripts/setup/ft2-pack.json` (version, file, url, sha256) is the
+only loader spec. `build-ft2-pack.ps1` packs it; the build-host installer receives it as `<RemoteRoot>\bepinex-loader.json`
+(copied by `install-bepinex.ps1` and `deploy.ps1`), downloads that exact zip and verifies the SHA-256. The old
+"newest build on builds.bepinex.dev" scrape and `-Build` are removed; upgrading = edit the manifest, redeploy.
 **Why:** it is the only BepInEx 6 flavour that works on IL2CPP; no stable 6.x release exists, so
 bleeding edge is the supported route. **Rejected:** BepInEx 5 / Mono builds (no Managed assemblies).
 

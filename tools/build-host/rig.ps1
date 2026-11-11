@@ -6,3 +6,15 @@ function Import-Rig {
   $rig.RemoteRootScp = '/' + $rig.RemoteRoot.Replace([string][char]92, '/')
   $rig
 }
+
+# The single BepInEx loader spec (version, file, url, sha256) is the "loader" object of scripts/setup/ft2-pack.json,
+# the same manifest build-ft2-pack.ps1 uses. This writes just that object to a temp file for scp to
+# <RemoteRoot>\bepinex-loader.json, which install-bepinex-remote.ps1 reads. Returns the temp file path.
+function Export-LoaderSpec {
+  $manifest = Join-Path $PSScriptRoot '..\..\scripts\setup\ft2-pack.json'
+  $loader = (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).loader
+  foreach ($k in 'version', 'file', 'url', 'sha256') { if (-not $loader.$k) { throw "loader.$k missing in $manifest" } }
+  $out = Join-Path ([IO.Path]::GetTempPath()) 'bepinex-loader.json'
+  $loader | ConvertTo-Json | Set-Content -LiteralPath $out -Encoding ASCII
+  $out
+}
