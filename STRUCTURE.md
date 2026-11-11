@@ -23,9 +23,9 @@ Untracked siblings: `mods/`, `dist/`, `save-backup-*/` (never publish), `.tmp/` 
 
 - `scripts/setup/` - owner-run setup for another PC: `install-ft2-vortex-pack.ps1` (runs on the target PC), `build-ft2-pack.ps1` (gathers `dist/ft2-pack/`), `ft2-pack.json` (manifest; its `loader` object is the single pinned BepInEx spec shared with the build-host installer; also local mod zips + SHA-256, Nexus mod/file ids), `pack-README.txt`, `Install-FT2-Mods.cmd`
 - `tools/` - build-host-side and build-host tooling: the canonical shared mod files (`Directory.Build.props`, `pack.template.ps1`), `sync-mod-files.ps1`, `status-mods.ps1`, and `get-game-reference.ps1` (copies BepInEx interop + core DLLs from build-host to `.tmp/game-ref`, git-ignored, for local mod builds)
-- `tools/build-host/` - build-host-side build-host entry points (`run-test`, `deploy`, `setup-rdp`, `install-bepinex`, `deploy-vortex-extension`, `deploy-pack` = copy `dist/ft2-pack` to `<RemoteRoot>\pack` + SHA-256 verify), `rig.config.psd1` (the rig contract), `rig.ps1` (loader; `Export-LoaderSpec` writes the `ft2-pack.json` loader pin that `install-bepinex`/`deploy` ship as `<RemoteRoot>bepinex-loader.json`), `build-host.rdp`
-- `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, ft2-game-session, ft2-vortex-session (pack installer session, no game launch; used via `run-test.ps1 -SessionScript`), ft2-test-remote, install-tasks, setup-rdp-remote, install-bepinex-remote (reads the pinned `bepinex-loader.json`, verifies SHA-256), `rig-config.ps1`, `sessions.ps1`, build-host-README
-- `tools/lib/` - shared script plumbing (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
+- `tools/build-host/` - build-host-side build-host entry points (`run-test` = game-test operation, `run-vortex-install` = Vortex-install operation, `deploy`, `setup-rdp`, `install-bepinex`, `deploy-vortex-extension`, `deploy-pack` = copy `dist/ft2-pack` to `<RemoteRoot>\pack` + SHA-256 verify, the required step before `run-vortex-install`), `rig.config.psd1` (the rig contract), `rig.ps1` (loader; `Export-LoaderSpec` writes the `ft2-pack.json` loader pin that `install-bepinex`/`deploy` ship as `<RemoteRoot>bepinex-loader.json`), `ssh-tools.ps1` (the one Git-for-Windows ssh/scp pair: `Use-AnuOpenSsh`, `Invoke-AnuSsh`, `Invoke-AnuScp`; dot-sourced by `rig.ps1`), `operation-run.ps1` (`Invoke-AnuOperation -GameTest | -VortexInstall`: fixed adapter per operation, literal argument serialization, evidence download, exit precedence), `build-host.rdp`
+- `tools/build-host/remote/` - everything that RUNS ON build-host (deployed flat to `G:\farm-together-2-ci\`): console-switch, rdp-watcher, `console-session.ps1` (the shared console time-share: CI wait, maintainer checks, transient operation task, done.flag, verified hand-back), the operation adapters `ft2-test-remote` (game) and `ft2-vortex-remote` (Vortex install), their maintainer-session scripts `ft2-game-session` and `ft2-vortex-session` (pack installer, no game launch), install-tasks, setup-rdp-remote, install-bepinex-remote (reads the pinned `bepinex-loader.json`, verifies SHA-256), `rig-config.ps1`, `sessions.ps1`, build-host-README
+- `tools/build-host/tests/` - offline Pester (3.4+) tests for the rig: ssh resolution, operation seam, console mechanism, session dry runs. Not deployed. Run: `Invoke-Pester -Path tools\build-host\tests -EnableExit` (`owner-run.ps1`: logging, OK/FAILED, repo-root discovery)
 - `docs/` - the living-doc set (ARCHITECTURE, DECISIONS, FEATURES, ROADMAP, GOTCHAS)
 - `docs/items/` - Docket work items (managed via `dk` only)
 
@@ -34,8 +34,10 @@ scripts/
   setup/          owner-run pack scripts: build-ft2-pack, install-ft2-vortex-pack, ft2-pack.json, Install-FT2-Mods.cmd
 tools/
   get-game-reference.ps1, pack.template.ps1, sync-mod-files.ps1, status-mods.ps1, Directory.Build.props
-  build-host/            build-host side: run-test, deploy, deploy-pack, setup-rdp, install-bepinex, rig.config.psd1, rig.ps1, build-host.rdp
-    remote/       build-host side (deployed): sessions, console-switch, rdp-watcher, ft2-*, install-bepinex-remote, rig-config, install-tasks, ...
+  build-host/            build-host side: run-test, run-vortex-install, deploy, deploy-pack, deploy-vortex-extension, setup-rdp, install-bepinex,
+                  operation-run, ssh-tools, rig.ps1, rig.config.psd1, build-host.rdp
+    remote/       build-host side (deployed): sessions, console-session, console-switch, rdp-watcher, ft2-*-remote, ft2-*-session, install-bepinex-remote, rig-config, install-tasks, ...
+    tests/        offline Pester tests (not deployed)
   lib/            owner-run.ps1
 docs/
   items/          Docket items
@@ -51,7 +53,7 @@ The numbered `NN-*.md` guides sit flat at the root on purpose (root is for confi
 |---|---|---|---|
 | Guides | Mod scene, install, our setup, exploring the IL2CPP assembly | `01`, `02`, `07`, `09` | add `NN-*.md` + a README Contents row |
 | Cross-mod tooling | Canonical shared mod files, drift check, status | `tools/pack.template.ps1`, `tools/Directory.Build.props`, `tools/sync-mod-files.ps1`, `tools/status-mods.ps1` | edit canonical, re-run sync |
-| build-host test rig | RDP access, console time-share with `cd-ci`, unattended game run | `tools/build-host/*.ps1`, `tools/build-host/rig.config.psd1`, `tools/build-host/remote/` | `deploy.ps1` pushes `remote/` + the config |
+| build-host test rig | RDP access, console time-share with `cd-ci`, two named operations (game test, Vortex install), shared ssh/scp | `tools/build-host/*.ps1`, `tools/build-host/rig.config.psd1`, `tools/build-host/remote/`, `tools/build-host/tests/` | new operation = a remote adapter + session script on `console-session.ps1` + a parameter set in `operation-run.ps1`; `deploy.ps1` pushes `remote/` + the config |
 | Vortex extension | Lists FT2 in Vortex, routes BepInEx/plugin zips to the right folder | nested repo `mods/FarmTogether2Vortex/`; root keeps `tools/build-host/deploy-vortex-extension.ps1` | edit in the child repo, `pack.ps1`, redeploy |
 | Repo meta | How to work here | `CLAUDE.md`, `AGENTS.md`, `.gitignore`, `docket.json` | |
 

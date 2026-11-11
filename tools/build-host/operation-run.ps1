@@ -30,7 +30,7 @@ function ConvertTo-AnuPsLiteral([string]$Value) {
 
 # The remote command line: refuse cleanly if the adapter is not deployed, else run it and pass its exit code back.
 function New-AnuOperationCommand([string]$RemoteRoot, [string]$Adapter, [System.Collections.Specialized.OrderedDictionary]$Parameters) {
-  $path = ConvertTo-AnuPsLiteral (Join-Path $RemoteRoot $Adapter)
+  $path = ConvertTo-AnuPsLiteral ($RemoteRoot.TrimEnd('\') + '\' + $Adapter)   # string join: build-host has no G: drive for Join-Path
   $parts = foreach ($k in $Parameters.Keys) {
     $v = $Parameters[$k]
     if ($v -is [switch] -or $v -is [bool]) { if ($v) { "-$k" } }

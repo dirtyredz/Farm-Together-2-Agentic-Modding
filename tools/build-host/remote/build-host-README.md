@@ -11,7 +11,15 @@ build-host has one console. `cd-ci` (GitHub runner CI account, protected, Autolo
 - `sessions.ps1`        - the one `query session` parser (`Get-AnuSessions`), dot-sourced by the scripts below.
 - `console-switch.ps1`  - tscon helper, run only by the SYSTEM tasks below. Log: `logs\console-switch.log`
   (a line with FAILED means the hand-back did not leave cd-ci Active on the console).
-- `ft2-test-remote.ps1` - one test run (called by run-test.ps1). Output: `runs\<RunId>\`.
+- `console-session.ps1` - the shared console mechanism for every FT2 operation: CI-idle wait, maintainer
+  session checks, the transient `FT2 Game Session` task (the one FT2 operation task, used by both
+  operations), wait for `done.flag`, then ALWAYS hand the console back to cd-ci and verify.
+- `ft2-test-remote.ps1` - the game operation (called by run-test.ps1). Output: `runs\<RunId>\`.
+- `ft2-vortex-remote.ps1` - the Vortex install operation (called by run-vortex-install.ps1). Output: `runs\<RunId>\`.
+- `ft2-vortex-session.ps1` - runs inside maintainer's session: runs the pack installer from `pack\`
+  (deployed by `deploy-pack.ps1`) with `-InstallTimeoutSeconds`; never launches the game.
+- Completion files in `runs\<RunId>\`: `run.log` (orchestration), `session.log` (maintainer's session),
+  and `done.flag`, written last, exactly `ok` or `error`. Both session scripts have a checks-only `-DryRun`.
 - `ft2-game-session.ps1` - runs inside maintainer's session: launches the game .exe (not via the Steam
   library, so BepInEx loads) at BelowNormal, screenshot, copies BepInEx\LogOutput.log, closes it.
 - `rdp-watcher.ps1`     - boot-time SYSTEM loop: disconnects cd-ci the instant an RDP connection arrives

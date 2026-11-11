@@ -12,7 +12,7 @@ $script:AnuRunLog = $null
 
 function Write-AnuRunLog([string]$Message) {
   $l = '{0} {1}' -f (Get-Date -Format 'HH:mm:ss'), $Message
-  if ($script:AnuRunLog) { Add-Content -LiteralPath $script:AnuRunLog -Value $l }
+  if ($script:AnuRunLog) { try { Add-Content -LiteralPath $script:AnuRunLog -Value $l } catch { Write-Host "(run.log write failed: $($_.Exception.Message))" } }
   Write-Host $l
 }
 
@@ -111,6 +111,7 @@ function Invoke-AnuConsoleSession {
     [Parameter(Mandatory)][int]$TimeoutSeconds, [switch]$DryRun,
     [Parameter(Mandatory)][scriptblock]$CheckOperation, [Parameter(Mandatory)][scriptblock]$CreateSessionAction,
     [string]$Root = $PSScriptRoot)
+  $script:AnuRunLog = $null
   try { $out = New-AnuRunDir $Root $RunId } catch { Write-AnuRunLog "FAILED: $($_.Exception.Message)"; return 1 }
   $script:AnuRunLog = Join-Path $out 'run.log'
   $script:AnuTaskRegistered = $false

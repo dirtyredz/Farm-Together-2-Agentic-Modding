@@ -18,29 +18,64 @@ Shared files are canonical in `tools/` and distributed by `tools/sync-mod-files.
 ## Test rig (build-host)
 
 ```
-build-host: tools/build-host/run-test.ps1 --ssh--> build-host: G:\farm-together-2-ci\ft2-test-remote.ps1
-   wait for CI idle -> take console from cd-ci -> run the session script as maintainer
-   -> wait for done.flag -> collect OutDir -> console-switch.ps1 hands back to cd-ci
+build-host (owner command)                 build-host seam                 build-host (deployed, flat)
+run-test.ps1            -GameTest      \                             / ft2-test-remote.ps1   -> ft2-game-session.ps1
+                                        > operation-run.ps1 --ssh-->                             (as maintainer)
+run-vortex-install.ps1  -VortexInstall /  Invoke-AnuOperation        \ ft2-vortex-remote.ps1 -> ft2-vortex-session.ps1
+                                                                        both: console-session.ps1 (Invoke-AnuConsoleSession)
 ```
 
-**Session contract.** `run-test.ps1 -SessionScript <file> -SessionArgs '<extra>'` is passed through to
-`ft2-test-remote.ps1` (default `ft2-game-session.ps1`). The session script (a file in the remote
-folder) runs as maintainer on the console with `-OutDir -GameDir -Seconds` plus the extra args, and signals
-completion by writing `done.flag` (`ok` or `error`) into `OutDir`; the remote waits for it (up to
-`Seconds` + 180 s). `ft2-game-session.ps1` launches the game exe, then captures a screenshot and
-`BepInEx\LogOutput.log`. `ft2-vortex-session.ps1` runs the pack installer without launching the game
-(`Seconds` unused) and captures a screenshot, `evidence.txt` and a Vortex log tail. It reads the pack from
-`<RemoteRoot>\pack`, which `tools/build-host/deploy-pack.ps1` puts there (copies `dist/ft2-pack` after
-`build-ft2-pack.ps1`, verifies SHA-256 of every file on build-host, swaps it in only on success). The Vortex rig
-test is: build pack -> `deploy-pack.ps1` -> `run-test.ps1 -SessionScript ft2-vortex-session.ps1`.
+**Named operations.** There are exactly two console operations, each with its own entry point and typed
+parameters: the **game test** (`run-test.ps1`: `-Seconds`, `-WaitMinutes`, `-GameDir`, `-DryRun`) and the
+**Vortex install** (`run-vortex-install.ps1`: `-PackDir`, `-SkipNexus`, `-InstallTimeoutSeconds`,
+`-WaitMinutes`, `-GameDir`, `-DryRun`). Both call `Invoke-AnuOperation -GameTest | -VortexInstall`
+(`tools/build-host/operation-run.ps1`); its parameter sets reject cross-operation parameters, and each set maps
+to one fixed build-host adapter. No script filename, command text or argument string crosses ssh: the command is
+a short line that checks the adapter is deployed (else exit 1, "run deploy.ps1") and runs it with
+single-quoted literal arguments (values with `"`, a line break or a trailing `\` are refused; over 8000
+chars fails). The RunId is `yyyyMMdd-HHmmss-<6 hex>`; results come back to `.tmp/test-runs/<RunId>/`
+or `.tmp/vortex-installs/<RunId>/`, also after a failure.
+
+**Session contract (console-session.ps1).** `Invoke-AnuConsoleSession` is the one console time-share:
+new `runs\<RunId>\` (safe name, never reused) + `run.log` -> wait for CI idle (no `Runner.Worker`,
+`WaitMinutes`, 0 = check once) -> refuse if the transient operation task `FT2 Game Session` is already
+running (exit 3, left alone) -> maintainer must have a session (4) that is not locked (5) -> the adapter's
+read-only checks (the session script's `-DryRun`) -> **dry run stops here**: no task registered or
+removed, no switch, no launch. Otherwise: hand-back becomes required -> `FT2 Console To maintainer` -> register
+and start the operation task as maintainer (the adapter builds its fixed action) -> wait for `done.flag` up to
+the adapter's deadline -> remove the task and, independently, `FT2 Console To CdCi` + verify cd-ci is
+Active on the console. A cleanup failure cannot skip the hand-back. The function returns a status; the
+adapter prints the final OK/FAILED line and exits.
+
+**Operations.** Game: checks the exe and warns about a Steam started by a modded run; the session writes
+`steam_appid.txt` if missing (only the game operation prepares Steam), launches the exe, captures a
+screenshot + `BepInEx\LogOutput.log`, closes the game. Deadline `Seconds + 180`. Vortex: checks the pack
+installer at `PackDir` (default `<RemoteRoot>\pack`); the session runs `install-ft2-vortex-pack.ps1` with
+`$p.WaitForExit(InstallTimeoutSeconds)` (not `Start-Process -Wait`, which also waits for Vortex), records
+its exit code in `evidence.txt` with the plugins listing and deployment json, a screenshot and a Vortex log
+tail; never launches the game. Deadline `InstallTimeoutSeconds + 180`. Both session scripts write
+`done.flag` last, exactly `ok` or `error`; an installer nonzero exit or an evidence failure is `error`.
+
+**Vortex install flow.** build pack (`scripts/setup/build-ft2-pack.ps1`) -> `tools/build-host/deploy-pack.ps1`
+(copies `dist/ft2-pack` to `<RemoteRoot>\pack`, verifies every file's SHA-256 on build-host, swaps it in only on
+success) -> `run-vortex-install.ps1`. The install never builds or deploys the pack itself.
+
+**Exit codes (both operations).** 0 ok / dry-run checks passed; 1 prerequisite or invalid input; 2 ssh/scp
+failure (also a failed evidence download after a successful operation); 3 CI busy or another operation
+running; 4 no maintainer session; 5 maintainer locked; 6 HAND-BACK FAILED; 7 acquisition, operation, cleanup or
+completion timeout. A remote 6 always wins; another known remote failure is kept over a copy failure.
+
+**Transport.** Every build-host script reaches build-host through `tools/build-host/ssh-tools.ps1` (dot-sourced by
+`rig.ps1`): Git for Windows' ssh/scp pair, capability-checked once per run (System32 OpenSSH rejects
+`-o WarnWeakCrypto=no`), `BatchMode=yes` + `WarnWeakCrypto=no` on every call, scp always `-S <that ssh>`.
 
 build-host is Win10 Pro with one console session shared with the CI account `cd-ci`. SYSTEM scheduled tasks
 (`FT2 RDP Watcher`, `Console Handback`, `Console To maintainer`, `Console To CdCi`, `Console Prep RDP`)
 move the console between `cd-ci` and `maintainer` using only `tscon`/`tsdiscon`; `cd-ci` is never logged off.
-The build-host-side sources are `tools/build-host/remote/` (flattened into `G:/farm-together-2-ci` by `deploy.ps1`, with `rig.config.psd1`, the shared rig contract); the tasks run those copies, not this repo.
+The build-host-side sources are `tools/build-host/remote/` (flattened into `G:/farm-together-2-ci` by `deploy.ps1`, with `rig.config.psd1`, the shared rig contract); the tasks run those copies, not this repo. New or changed remote scripts take effect only after `deploy.ps1`. Offline tests for the rig live in `tools/build-host/tests/` (Pester 3.4+, not deployed).
 
 ## External interfaces
 
-- `ssh build-host` (key-based), `scp` for scripts (command lines cap at ~8 KB).
+- `ssh build-host` (key-based, Git for Windows OpenSSH via `ssh-tools.ps1`), `scp` for scripts (command lines cap at ~8 KB).
 - Steam (game install), Nexus Mods (distribution).
 - Vortex extension: repo `mods/FarmTogether2Vortex` -> `pack.ps1` archive -> (a) `tools/build-host/deploy-vortex-extension.ps1` to build-host's Vortex for testing, (b) Nexus `site` upload via the `nexus-publish` skill -> Vortex manifest.

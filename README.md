@@ -46,6 +46,8 @@ Closing the RDP window gives the console back to `cd-ci` within seconds; do not 
 
 - `build-host/setup-rdp.ps1`  enable RDP, set maintainer's password, save it here. `-DryRun`, `-RotatePassword`.
 - `build-host/deploy.ps1`     copy build-host-side scripts to `G:\farm-together-2-ci\` and register the SYSTEM tasks.
-- `build-host/run-test.ps1`   one unattended game run; results in `.tmp/test-runs/<timestamp>/`. `-DryRun` = checks only.
+- `build-host/run-test.ps1`   one unattended game run; results in `.tmp/test-runs/<RunId>/`. `-DryRun` = checks only.
+- `build-host/deploy-pack.ps1`  copy `dist/ft2-pack` (from `scripts/setup/build-ft2-pack.ps1`) to build-host, SHA-256 verified. Required before the next.
+- `build-host/run-vortex-install.ps1`  install the deployed pack through Vortex on build-host (no game launch); results in `.tmp/vortex-installs/<RunId>/`. `-DryRun` = checks only.
 - `get-game-reference.ps1`  copy BepInEx interop+core DLLs from build-host to `.tmp/game-ref` so mods build on build-host (`-p:FarmTogether2GamePath=...`).
 - `sync-mod-files.ps1`, `status-mods.ps1`, `pack.template.ps1`, `Directory.Build.props`: cross-mod tooling.
