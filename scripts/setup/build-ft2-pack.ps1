@@ -45,6 +45,8 @@ if (-not $ExtensionZip) {
   $ExtensionZip = (Get-ChildItem -LiteralPath (Join-Path $ModsRoot 'FarmTogether2Vortex\dist') -Filter 'FarmTogether2Vortex-*.zip' -File -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1).FullName
 }
 if (-not $ExtensionZip -or -not (Test-Path -LiteralPath $ExtensionZip)) { Complete-OwnerRun 1 'no FarmTogether2Vortex-*.zip (run mods\FarmTogether2Vortex\pack.ps1, or pass -ExtensionZip)' }
+. (Join-Path $PSScriptRoot 'installer/archive-routing.ps1')
+try { $null = Read-Ft2RoutingContract -ExtensionZip $ExtensionZip } catch { Complete-OwnerRun 1 $_.Exception.Message }
 if (-not $BepInExZip) {
   $cache = Join-Path $repo '.tmp\downloads'; $BepInExZip = Join-Path $cache $m.loader.file
   if (-not (Test-Path -LiteralPath $BepInExZip)) {
@@ -69,6 +71,10 @@ foreach ($c in $copies) { if ($c.From -and -not (Test-Path -LiteralPath $c.From)
 if ($DryRun) { Complete-OwnerRun 0 }
 
 # Assemble.
+$helperNames = @('run-log', 'pack-input', 'discovery', 'archive-routing', 'destination-plan', 'vortex-process', 'vortex-monitor', 'extension-deploy')
+foreach ($name in $helperNames) { if (-not (Test-Path -LiteralPath (Join-Path $PSScriptRoot "installer/$name.ps1"))) { Complete-OwnerRun 1 "missing installer helper $name; restore the source checkout" } }
+$OutDir = [IO.Path]::GetFullPath($OutDir)
+if ($OutDir -eq [IO.Path]::GetPathRoot($OutDir) -or $repo.StartsWith($OutDir.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) -or $OutDir -eq $repo) { Complete-OwnerRun 1 'unsafe output directory' }
 if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 foreach ($c in $copies) {
@@ -76,6 +82,8 @@ foreach ($c in $copies) {
   $n = if ($c.ContainsKey('Name')) { $c.Name } else { Split-Path -Leaf $c.From }
   Copy-Item -LiteralPath $c.From -Destination (Join-Path $d $n)
 }
+New-Item -ItemType Directory -Path (Join-Path $OutDir 'installer') -Force | Out-Null
+foreach ($name in $helperNames) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot "installer/$name.ps1") -Destination (Join-Path $OutDir 'installer') }
 Copy-Item -LiteralPath $manifestSrc -Destination $OutDir
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'install-ft2-vortex-pack.ps1') -Destination $OutDir
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-FT2-Mods.cmd') -Destination $OutDir

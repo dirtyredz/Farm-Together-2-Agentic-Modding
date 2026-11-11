@@ -65,3 +65,14 @@ go through Command Deck". **Why:** Command Deck cannot manage build-host's Task 
 
 **Decision:** `run-test.ps1` starts the .exe directly. **Why:** the Steam Library launch does not
 load BepInEx.
+
+## 2026-11-10 - Extension-owned declarative archive routing
+
+**Decision:** Package the routing policy with the extension and consume it directly from the
+selected ZIP. Keep small bounded JS and PowerShell interpreters, guarded by child-owned shared
+expected fixtures plus actual cross-language parity tests. No generated root policy copy.
+**Why:** Pack collision backups must predict the exact extension being deployed, including an
+explicit `-ExtensionZip`; target PCs cannot be assumed to have Node or the checkout.
+**Tradeoff:** Two interpreters remain, but marker names, priorities and deployment roots live in
+one data file. Unsupported local archives fail before mutation instead of predicting Vortex's
+default-installer fallback. An old extension ZIP requires rebuilding.

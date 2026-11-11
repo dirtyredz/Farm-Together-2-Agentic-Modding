@@ -79,3 +79,22 @@ The build-host-side sources are `tools/build-host/remote/` (flattened into `G:/f
 - `ssh build-host` (key-based, Git for Windows OpenSSH via `ssh-tools.ps1`), `scp` for scripts (command lines cap at ~8 KB).
 - Steam (game install), Nexus Mods (distribution).
 - Vortex extension: repo `mods/FarmTogether2Vortex` -> `pack.ps1` archive -> (a) `tools/build-host/deploy-vortex-extension.ps1` to build-host's Vortex for testing, (b) Nexus `site` upload via the `nexus-publish` skill -> Vortex manifest.
+
+## Archive routing and collision planning
+
+The extension owns `src/archive-routing.json` and ships it at the root of its six-file ZIP.
+Both its JavaScript interpreter and the pack's PowerShell interpreter validate schema 1 and the
+three bounded match/select/transform combinations. The builder and installer read the contract
+from the exact selected extension ZIP, never a live checkout. Portable PCs need neither Node nor
+the child repository. Old extension ZIPs without a contract fail with rebuild instructions.
+
+Before closing Vortex, the installer hashes local archives, validates routing, excludes staged
+archives using the existing name-prefix rule, and builds one collision plan. Dry-run prints that
+same pending archive/collision set. Execution moves only real files, deduplicates paths ignoring
+case, refuses escape or directory-link traversal, and rechecks sources immediately before moves.
+Vortex still owns install, enable and deployment; the Nexus ordering and timing are unchanged.
+
+build-host extension deployment copies the checked-in remote replacement script and passes typed literal
+arguments through the shared serializer (8,000-character limit). The remote script checks archive
+hash and target containment before replacement; the parent verifies every deployed file's hash.
+Dry-run keeps the small read-only first-use probe and performs no SCP.

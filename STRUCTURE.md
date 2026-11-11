@@ -69,3 +69,12 @@ The numbered `NN-*.md` guides sit flat at the root on purpose (root is for confi
   `BepInEx\interop`.
 
 _Living doc - refresh with /project-docs when it drifts._
+
+## Pack installer layout
+
+`scripts/setup/installer/` contains eight portable helpers: run-log, pack-input, discovery,
+archive-routing, destination-plan, vortex-process, vortex-monitor and extension-deploy. They define
+functions only; the entry script owns workflow, install loops and status codes. The builder copies
+this explicit list to the folder and ZIP. Offline Pester 3.4 tests live in `scripts/setup/tests/`.
+`tools/build-host/remote/deploy-vortex-extension-remote.ps1` owns build-host replacement; its parent packages,
+copies and verifies. The shared argument serializer lives in `tools/build-host/ssh-tools.ps1`.

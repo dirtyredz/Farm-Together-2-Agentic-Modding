@@ -17,3 +17,12 @@ Capability inventory. Status: done / partial / planned.
 ## Mods
 
 None yet. First idea: sell-price multiplier (`dk list`).
+
+## Pack installer refactoring (2026-11-10)
+
+Portable helpers now separate inputs, discovery, routing, collision backups, Vortex control and
+monitoring, extension replacement, and logging. The extension's packaged routing contract drives
+collision planning. build-host replacement is a checked-in script with shared literal argument handling.
+Offline verification: JS/PowerShell fixture parity, collision and portable subprocess tests, build-host
+replacement and stub transport tests, and the extension's package byte/load tests. Live Vortex,
+game and Nexus/Premium behavior was not revalidated by this change.

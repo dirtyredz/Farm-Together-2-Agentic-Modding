@@ -59,3 +59,14 @@ Traps. Each: **trap -> why -> do instead.**
 - **OpenSSH 10.6 prints a post-quantum KEX warning on stderr** (`** WARNING: connection is not using a post-quantum key exchange algorithm`, 5 lines), which scripts treating stderr as fatal turn into exit 2 before the game starts. -> Every ssh/scp call in `tools/` and the mods' `tools/` passes `-o WarnWeakCrypto=no`; in the root repo that is `tools/build-host/ssh-tools.ps1` (`Invoke-AnuSsh`/`Invoke-AnuScp`), never a bare `ssh`/`scp` (`~/.ssh/config` edits are guard-blocked).
 - **Windows' own OpenSSH (System32, 9.5) rejects `-o WarnWeakCrypto=no`** (`Bad configuration option: warnweakcrypto`, exit 255), and a bare `ssh`/`scp` resolves to whichever comes first on PATH. -> `tools/build-host/ssh-tools.ps1` picks the ssh.exe + scp.exe pair from Git for Windows' `usr\bin` (from `git.exe`, then the standard installs), checks the option locally with `ssh -G -F none` (no connection; `-F NUL` fails in Git's msys ssh), caches it, and fails with exit 1 naming each candidate if none fits: install or update Git for Windows. scp always gets `-S <that ssh>`, else its child ssh comes from PATH again.
 - **`Join-Path G:\... x` throws on build-host** (no G: drive) -> Build build-host paths on build-host with string joins; `operation-run.ps1` does.
+
+## Portable pack development
+
+- **Old extension ZIP has no archive-routing.json.** -> The pack cannot safely predict its routing.
+  -> Run the child `pack.ps1`, then `build-ft2-pack.ps1 -ExtensionZip <new zip>`.
+- **Linked worktree has no child checkout.** -> Development parity tests need shared fixtures and
+  Node. -> Set `$env:FT2_EXTENSION_ROOT` to the child checkout before
+  `Invoke-Pester -Path scripts/setup/tests -EnableExit`. Missing inputs fail the gate clearly.
+  Portable runtime reads only its selected extension ZIP and needs neither checkout nor Node.
+- **Copying only the installer script.** -> Its helpers are required. -> Keep the complete extracted
+  pack folder, including `installer/`, together.

@@ -53,3 +53,7 @@ Notes
     manage them instead. Delete it once the game starts fine.
   - To undo: in Vortex, Mods tab, remove the mods (click Remove). The script
     only ever adds things through Vortex.
+
+Keep the entire extracted folder together, including installer/ and its PowerShell helpers.
+An extension ZIP missing or incompatible with archive-routing.json must be rebuilt: run the
+extension's pack.ps1, then build-ft2-pack.ps1 -ExtensionZip <new zip>, and copy the complete pack.
