@@ -24,21 +24,20 @@ Initialize-OwnerRun 'install-bepinex'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
 if (-not $GameDir) { $GameDir = $rig.GameDir }
-$ssh = Find-Tool 'ssh'; $scp = Find-Tool 'scp'
-if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
+$null = Use-AnuOpenSsh
 Write-Log "install-bepinex on $HostName ($(if ($DryRun) {'dry run'} else {'execute'}))"
 $code = 2
 try {
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null"
+  Invoke-AnuSsh -HostName $HostName -Command "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" | ForEach-Object { Write-Log "$_" }
   foreach ($f in @('remote\install-bepinex-remote.ps1', 'remote\rig-config.ps1', 'rig.config.psd1')) {
-    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path -Leaf $f)"
+    Invoke-AnuScp -Arguments @('-q', (Join-Path $PSScriptRoot $f), "${HostName}:$($rig.RemoteRootScp)/$(Split-Path -Leaf $f)") | ForEach-Object { Write-Log "scp: $_" }
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $f failed" }
   }
-  & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Export-LoaderSpec) "${HostName}:$($rig.RemoteRootScp)/bepinex-loader.json"
+  Invoke-AnuScp -Arguments @('-q', (Export-LoaderSpec), "${HostName}:$($rig.RemoteRootScp)/bepinex-loader.json") | ForEach-Object { Write-Log "scp: $_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp bepinex-loader.json failed' }
   $cmd = "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)/install-bepinex-remote.ps1 -GameDir '$GameDir'" +
     $(if ($DryRun) { ' -DryRun' } else { '' }) + '; exit $LASTEXITCODE'
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName $cmd 2>&1 | ForEach-Object { Write-Log "$_" }
+  Invoke-AnuSsh -HostName $HostName -Command $cmd | ForEach-Object { Write-Log "$_" }
   $code = $LASTEXITCODE
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
 Complete-OwnerRun $code

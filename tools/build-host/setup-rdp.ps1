@@ -27,7 +27,7 @@ Initialize-OwnerRun 'setup-rdp'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
 Write-Log "setup-rdp ($(if ($DryRun) {'dry run'} else {'execute'})). Repo: $script:RepoRoot"
-$ssh = Find-Tool 'ssh'; if (-not $ssh) { Complete-OwnerRun 1 'ssh not found' }
+$null = Use-AnuOpenSsh
 $store = Join-Path $env:USERPROFILE '.build-host-maintainer-rdp.xml'
 $have = Test-Path $store
 $newPw = (-not $have) -or $RotatePassword
@@ -39,18 +39,17 @@ if ($newPw) {
   Add-LogSecret $pwPlain
   Write-Log 'A new maintainer password will be generated.'
 } else { Write-Log "Keeping the saved maintainer password ($store)." }
-$scp = Find-Tool 'scp'; if (-not $scp) { Complete-OwnerRun 1 'scp not found' }
 $flags = @(); if ($DryRun) { $flags += '-DryRun' }; if ((-not $newPw) -or $DryRun) { $flags += '-NoPassword' }
 # The script goes over as a file (an -EncodedCommand line would exceed the 8191-char command-line limit).
 $rdir = $rig.RemoteRoot
-& $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$rdir' | Out-Null" | Out-Null
+Invoke-AnuSsh -HostName $HostName -Command "New-Item -ItemType Directory -Force '$rdir' | Out-Null" | Out-Null
 foreach ($f in 'remote\setup-rdp-remote.ps1', 'rig.config.psd1') {
-  & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Join-Path $PSScriptRoot $f) "${HostName}:$($rig.RemoteRootScp)/$(Split-Path $f -Leaf)"
+  Invoke-AnuScp -Arguments @('-q', (Join-Path $PSScriptRoot $f), "${HostName}:$($rig.RemoteRootScp)/$(Split-Path $f -Leaf)") | ForEach-Object { Write-Log "scp: $_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of $f failed" }
 }
 $stdin = if ($newPw -and -not $DryRun) { $pwPlain } else { '' }
 try {
-  $out = $stdin | & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $rdir\setup-rdp-remote.ps1 $($flags -join ' ')" 2>&1
+  $out = Invoke-AnuSsh -HostName $HostName -InputText $stdin -Command "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $rdir\setup-rdp-remote.ps1 $($flags -join ' ')"
   $code = $LASTEXITCODE
   $out | % { Write-Log ([string]$_) }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }

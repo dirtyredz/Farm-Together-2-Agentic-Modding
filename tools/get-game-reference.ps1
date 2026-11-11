@@ -24,8 +24,7 @@ $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
 if (-not $GameDir) { $GameDir = $rig.GameDir }
 if (-not $Destination) { $Destination = Join-Path $script:RepoRoot '.tmp\game-ref' }
-$scp = Find-Tool 'scp'
-if (-not $scp) { Complete-OwnerRun 1 'scp not found' }
+$null = Use-AnuOpenSsh
 $remoteBase = '/' + $GameDir.Replace([string][char]92, '/') + '/BepInEx'
 Write-Log "source ${HostName}:$remoteBase/{interop,core} -> $Destination ($(if ($DryRun) {'dry run'} else {'execute'}))"
 if ($DryRun) { Complete-OwnerRun 0 }
@@ -35,7 +34,7 @@ try {
   foreach ($sub in 'interop', 'core') {
     $target = Join-Path $bep $sub
     if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
-    & $scp -q -r -o BatchMode=yes -o WarnWeakCrypto=no "${HostName}:`"$remoteBase/$sub`"" $bep 2>&1 | ForEach-Object { Write-Log "scp: $_" }
+    Invoke-AnuScp -Arguments @('-q', '-r', "${HostName}:`"$remoteBase/$sub`"", $bep) | ForEach-Object { Write-Log "scp: $_" }
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of $sub failed ($LASTEXITCODE)" }
   }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }

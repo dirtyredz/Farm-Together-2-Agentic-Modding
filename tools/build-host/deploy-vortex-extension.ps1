@@ -27,8 +27,7 @@ Initialize-OwnerRun 'deploy-vortex-extension'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
 if ($PluginName -notmatch '^[A-Za-z0-9_-]+$') { Complete-OwnerRun 1 "bad PluginName '$PluginName'" }
-$ssh = Find-Tool 'ssh'; $scp = Find-Tool 'scp'
-if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
+$null = Use-AnuOpenSsh
 
 # 1. Package with the extension's own packer and take its JSON result.
 if (-not $ExtensionRoot) { $ExtensionRoot = Join-Path $script:RepoRoot 'mods\FarmTogether2Vortex' }
@@ -86,17 +85,17 @@ if ($DryRun) {
   # Read-only probe: report where it would land and whether it exists. No scp, nothing written.
   $probe = '$p = Join-Path $env:APPDATA ''Vortex\plugins''; if (Test-Path -LiteralPath $p) { ''WOULD_DEPLOY '' + (Join-Path $p ''' + $PluginName + ''') + '' (already present: '' + (Test-Path -LiteralPath (Join-Path $p ''' + $PluginName + ''')) + '')''; exit 0 } else { ''NO_VORTEX_PLUGINS_DIR''; exit 4 }'
   $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($probe))   # avoids ssh quote mangling
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" 2>&1 | ForEach-Object { Write-Log "$_" }
+  Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" | ForEach-Object { Write-Log "$_" }
   Complete-OwnerRun $LASTEXITCODE
 }
 $code = 2
 try {
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
+  Invoke-AnuSsh -HostName $HostName -Command "New-Item -ItemType Directory -Force '$($rig.RemoteRoot)' | Out-Null" | ForEach-Object { Write-Log "$_" }
   foreach ($pair in @(@($zip, "$PluginName.zip"), @($remoteScript, 'deploy-vortex-remote.ps1'))) {
-    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no $pair[0] "${HostName}:$($rig.RemoteRootScp)/$($pair[1])"
+    Invoke-AnuScp -Arguments @('-q', $pair[0], "${HostName}:$($rig.RemoteRootScp)/$($pair[1])") | ForEach-Object { Write-Log "scp: $_" }
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $($pair[1]) failed" }
   }
-  $out = & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)\deploy-vortex-remote.ps1; exit `$LASTEXITCODE" 2>&1
+  $out = Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -ExecutionPolicy Bypass -File $($rig.RemoteRoot)\deploy-vortex-remote.ps1; exit `$LASTEXITCODE"
   $code = $LASTEXITCODE
   $out | ForEach-Object { Write-Log "$_" }
   if ($code -eq 0) {

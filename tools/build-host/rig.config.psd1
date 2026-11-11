@@ -15,6 +15,6 @@
     ToCdCi      = 'FT2 Console To CdCi'
     PrepRdp     = 'FT2 Console Prep RDP'   # event 261: RDP arrived -> disconnect cd-ci
     RdpWatcher  = 'FT2 RDP Watcher'        # boot-time SYSTEM loop
-    GameSession = 'FT2 Game Session'       # transient, registered per run by ft2-test-remote
+    GameSession = 'FT2 Game Session'       # the transient FT2 operation task (game test OR Vortex install); registered per run by console-session.ps1, one at a time
   }
 }

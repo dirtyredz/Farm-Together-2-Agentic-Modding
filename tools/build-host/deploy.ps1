@@ -18,8 +18,7 @@ $ErrorActionPreference = 'Stop'
 Initialize-OwnerRun 'deploy-build-host'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
-$ssh = Find-Tool 'ssh'; $scp = Find-Tool 'scp'
-if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
+$null = Use-AnuOpenSsh
 $remoteRoot = $rig.RemoteRoot
 $files = @(Get-ChildItem (Join-Path $PSScriptRoot 'remote') -File | Where-Object { $_.Name -ne 'setup-rdp-remote.ps1' }) +
   @(Get-Item (Join-Path $PSScriptRoot 'rig.config.psd1'))
@@ -28,15 +27,15 @@ Write-Log "Deploy to ${HostName}:$remoteRoot ($(if ($DryRun) {'dry run'} else {'
 $null = Export-LoaderSpec   # fail early if the manifest loader spec is incomplete
 if ($DryRun) { Complete-OwnerRun 0 }
 try {
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "New-Item -ItemType Directory -Force '$remoteRoot\logs','$remoteRoot\runs' | Out-Null" 2>&1 | ForEach-Object { Write-Log "$_" }
+  Invoke-AnuSsh -HostName $HostName -Command "New-Item -ItemType Directory -Force '$remoteRoot\logs','$remoteRoot\runs' | Out-Null" | ForEach-Object { Write-Log "$_" }
   foreach ($f in $files) {
     $dest = if ($f.Name -eq 'build-host-README.md') { 'README.md' } else { $f.Name }
-    & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no $f.FullName "${HostName}:$($rig.RemoteRootScp)/$dest"
+    Invoke-AnuScp -Arguments @('-q', $f.FullName, "${HostName}:$($rig.RemoteRootScp)/$dest") | ForEach-Object { Write-Log "scp: $_" }
     if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp $($f.Name) failed" }
   }
-  & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no (Export-LoaderSpec) "${HostName}:$($rig.RemoteRootScp)/bepinex-loader.json"
+  Invoke-AnuScp -Arguments @('-q', (Export-LoaderSpec), "${HostName}:$($rig.RemoteRootScp)/bepinex-loader.json") | ForEach-Object { Write-Log "scp: $_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp bepinex-loader.json failed' }
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -ExecutionPolicy Bypass -File $remoteRoot\install-tasks.ps1" 2>&1 | ForEach-Object { Write-Log "$_" }
+  Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -ExecutionPolicy Bypass -File $remoteRoot\install-tasks.ps1" | ForEach-Object { Write-Log "$_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'install-tasks failed' }
 } catch { Complete-OwnerRun 2 $_.Exception.Message }
 Complete-OwnerRun 0

@@ -24,8 +24,7 @@ Initialize-OwnerRun 'deploy-pack'
 $rig = Import-Rig
 if (-not $HostName) { $HostName = $rig.HostName }
 if (-not $PackDir) { $PackDir = Join-Path $script:RepoRoot 'dist\ft2-pack' }
-$ssh = Find-Tool 'ssh'; $scp = Find-Tool 'scp'
-if (-not $ssh -or -not $scp) { Complete-OwnerRun 1 'ssh/scp not found' }
+$null = Use-AnuOpenSsh
 if (-not (Test-Path -LiteralPath $PackDir -PathType Container)) {
   Complete-OwnerRun 1 "no built pack at $PackDir. Run scripts\setup\build-ft2-pack.ps1 first"
 }
@@ -45,7 +44,7 @@ foreach ($l in $lines) { Write-Log "  $l" }
 # Remote commands go as -EncodedCommand to avoid ssh quote mangling.
 function Invoke-build-host([string]$Script) {
   $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Script))
-  & $ssh -o BatchMode=yes -o WarnWeakCrypto=no $HostName "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE" 2>&1
+  Invoke-AnuSsh -HostName $HostName -Command "powershell -NoProfile -EncodedCommand $enc; exit `$LASTEXITCODE"
 }
 
 if ($DryRun) {
@@ -81,9 +80,9 @@ $code = 2
 try {
   $out = Invoke-build-host "New-Item -ItemType Directory -Force '$root' | Out-Null; if (Test-Path -LiteralPath '$root\pack.new') { Remove-Item -LiteralPath '$root\pack.new' -Recurse -Force }"
   if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Log "$_" }; Complete-OwnerRun 2 'could not prepare pack.new on build-host' }
-  & $scp -q -r -o BatchMode=yes -o WarnWeakCrypto=no $PackDir "${HostName}:$($rig.RemoteRootScp)/pack.new"
+  Invoke-AnuScp -Arguments @('-q', '-r', $PackDir, "${HostName}:$($rig.RemoteRootScp)/pack.new") | ForEach-Object { Write-Log "scp: $_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp of the pack folder failed' }
-  & $scp -q -o BatchMode=yes -o WarnWeakCrypto=no $manifest "${HostName}:$($rig.RemoteRootScp)/pack.manifest"
+  Invoke-AnuScp -Arguments @('-q', $manifest, "${HostName}:$($rig.RemoteRootScp)/pack.manifest") | ForEach-Object { Write-Log "scp: $_" }
   if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp of the manifest failed' }
   $out = Invoke-build-host $verify
   $code = $LASTEXITCODE
