@@ -11,9 +11,8 @@
   never cd-ci, Plex, E:\ or G:\Work. Idempotent.
   Exit codes: 0 OK, 1 prerequisite missing (ssh/scp, pack folder), 2 ssh/copy failure,
   3 SHA-256 verification failed.
-.PARAMETER DryRun   List the files and hashes that would be copied and probe build-host; copy no pack files. The
-                    only write on build-host is <RemoteRoot>\deploy-pack-remote.ps1, which runs the probe.
-                    <RemoteRoot> is not created: if it is missing the copy fails (exit 2).
+.PARAMETER DryRun   List the files and hashes that would be copied and probe build-host read-only; copy and write
+                    nothing there. A missing <RemoteRoot> is reported (exit 2), not created.
 .PARAMETER HostName ssh alias of build-host (default: HostName in rig.config.psd1).
 .PARAMETER PackDir  Built pack folder (default: <repo>\dist\ft2-pack).
 #>
@@ -53,22 +52,20 @@ foreach ($l in $lines) { Write-Log "  $l" }
 $remoteScript = Join-Path $PSScriptRoot 'remote/deploy-pack-remote.ps1'
 try {
   $commands = @{}
-  foreach ($action in 'Probe', 'Prepare', 'Swap') {
+  foreach ($action in 'Prepare', 'Swap') {
     $commands[$action] = New-AnuPackDeployCommand -ScriptPath "$root\deploy-pack-remote.ps1" -RemoteRoot $root -Action $action
   }
+  # Read-only and inline, so a dry run copies nothing to build-host.
+  $exists = ConvertTo-AnuPsLiteral "WOULD_DEPLOY $root\pack"
+  $missing = ConvertTo-AnuPsLiteral "NO_REMOTE_ROOT $root (run tools\build-host\deploy.ps1 first)"
+  $probeCommand = "if (Test-Path -LiteralPath $(ConvertTo-AnuPsLiteral $root)) { $exists + ' (existing pack: ' + (Test-Path -LiteralPath $(ConvertTo-AnuPsLiteral "$root\pack")) + ')' } else { $missing; exit 2 }"
   $mkdirCommand = "New-Item -ItemType Directory -Force $(ConvertTo-AnuPsLiteral $root) | Out-Null"
 } catch { Complete-OwnerRun 1 $_.Exception.Message }
-
-function Copy-RemoteScript {
-  Invoke-AnuScp -Arguments @('-q', $remoteScript, "${HostName}:$($rig.RemoteRootScp)/deploy-pack-remote.ps1") | ForEach-Object { Write-Log "scp: $_" }
-  if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 "scp of deploy-pack-remote.ps1 failed (if $root is missing on build-host, run tools\build-host\deploy.ps1 first)" }
-}
 
 $code = 2
 if ($DryRun) {
   try {
-    Copy-RemoteScript
-    $out = Invoke-AnuSsh -HostName $HostName -Command $commands.Probe
+    $out = Invoke-AnuSsh -HostName $HostName -Command $probeCommand
     $code = $LASTEXITCODE
     $out | ForEach-Object { Write-Log "$_" }
     if ($code -ne 0) { $code = 2 }
@@ -82,7 +79,8 @@ Set-Content -LiteralPath $manifest -Value $lines -Encoding ASCII
 try {
   $out = Invoke-AnuSsh -HostName $HostName -Command $mkdirCommand
   if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Log "$_" }; Complete-OwnerRun 2 "could not create $root on build-host" }
-  Copy-RemoteScript
+  Invoke-AnuScp -Arguments @('-q', $remoteScript, "${HostName}:$($rig.RemoteRootScp)/deploy-pack-remote.ps1") | ForEach-Object { Write-Log "scp: $_" }
+  if ($LASTEXITCODE -ne 0) { Complete-OwnerRun 2 'scp of deploy-pack-remote.ps1 failed' }
   $out = Invoke-AnuSsh -HostName $HostName -Command $commands.Prepare
   if ($LASTEXITCODE -ne 0) { $out | ForEach-Object { Write-Log "$_" }; Complete-OwnerRun 2 'could not prepare pack.new on build-host' }
   Invoke-AnuScp -Arguments @('-q', '-r', $PackDir, "${HostName}:$($rig.RemoteRootScp)/pack.new") | ForEach-Object { Write-Log "scp: $_" }

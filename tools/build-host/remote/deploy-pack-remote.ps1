@@ -1,17 +1,16 @@
 # build-host side of deploy-pack.ps1. Touches only <RemoteRoot>\pack, \pack.new and reads \pack.manifest.
-# Probe reports the target, Prepare clears pack.new, Swap verifies pack.new against the manifest
+# Prepare clears pack.new, Swap verifies pack.new against the manifest
 # (exact file set) and replaces pack. Exit codes: 0 OK, 2 error, 3 verification failed.
 [CmdletBinding()]
 param(
   [Parameter(Mandatory)][string]$RemoteRoot,
-  [Parameter(Mandatory)][ValidateSet('Probe', 'Prepare', 'Swap')][string]$Action
+  [Parameter(Mandatory)][ValidateSet('Prepare', 'Swap')][string]$Action
 )
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 try {
   $pack = "$RemoteRoot\pack"
   $new = "$RemoteRoot\pack.new"
-  if ($Action -eq 'Probe') { Write-Output "WOULD_DEPLOY $pack (existing pack: $(Test-Path -LiteralPath $pack))"; exit 0 }
   if ($Action -eq 'Prepare') {
     if (Test-Path -LiteralPath $new) { Remove-Item -LiteralPath $new -Recurse -Force }
     exit 0

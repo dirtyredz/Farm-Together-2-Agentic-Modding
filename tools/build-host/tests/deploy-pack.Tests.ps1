@@ -43,10 +43,7 @@ Describe 'Remote pack verify-and-swap (local temp folders, no build-host)' {
   It 'keeps the old pack on a differing file' { Set-Content "$root/pack.new/a.txt" 'changed'; Assert-OldPackKept 3 'MISMATCH a.txt' }
   It 'keeps the old pack on a missing file' { Remove-Item "$root/pack.new/a.txt"; Assert-OldPackKept 3 'COUNT expected 2 saw 1' }
   It 'keeps the old pack when the manifest is absent' { Remove-Item "$root/pack.manifest"; Assert-OldPackKept 2 'pack.manifest' }
-  It 'probes without changing anything, and Prepare clears only pack.new' {
-    $r = Invoke-Remote 'Probe'
-    $r.Code | Should Be 0; $r.Text | Should Match 'existing pack: True'
-    (Test-Path "$root/pack.new/a.txt") | Should Be $true
+  It 'Prepare clears only pack.new' {
     (Invoke-Remote 'Prepare').Code | Should Be 0
     (Test-Path "$root/pack.new") | Should Be $false
     (Test-Path "$root/pack/old") | Should Be $true

@@ -63,8 +63,8 @@ Both session scripts write
 **Vortex install flow.** build pack (`scripts/setup/build-ft2-pack.ps1`) -> `tools/build-host/deploy-pack.ps1`
 (copies `dist/ft2-pack` to `<RemoteRoot>\pack`, verifies every file's SHA-256 on build-host, swaps it in only on
 success) -> `run-vortex-install.ps1`. The install never builds or deploys the pack itself. The build-host-side
-probe/prepare/verify-and-swap is `remote/deploy-pack-remote.ps1`, copied there on every run (dry-run
-included) and called with typed literal arguments.
+prepare/verify-and-swap is `remote/deploy-pack-remote.ps1`, copied there on each real run and called with
+typed literal arguments. Dry-run is a short inline read-only `Test-Path` probe and writes nothing on build-host.
 
 **Exit codes (both operations).** 0 ok / dry-run checks passed; 1 prerequisite or invalid input; 2 ssh/scp
 failure (also a failed evidence download after a successful operation); 3 CI busy or another operation
