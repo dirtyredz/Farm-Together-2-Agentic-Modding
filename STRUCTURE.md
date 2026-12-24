@@ -31,8 +31,8 @@ by `git ls-files --cached --others --exclude-standard` at this refresh (ignored 
 - `tools/` - canonical `Directory.Build.props` and `pack.template.ps1`, `sync-mod-files.ps1`, `status-mods.ps1`, and `get-game-reference.ps1` (copies build-host interop/core DLLs into ignored `.tmp/game-ref`).
 - `tools/lib/` - `owner-run.ps1`: repository discovery, logging and OK/FAILED completion for owner commands.
 - `tools/build-host/` - build-host entry points: run-test, run-vortex-install, deploy, deploy-pack, deploy-vortex-extension, setup-rdp and install-bepinex. `rig.config.psd1` is the rig contract; `rig.ps1` loads it and exports the manifest loader pin. `ssh-tools.ps1` owns the Git-for-Windows ssh/scp pair and literal serializer; `operation-run.ps1` dispatches the two typed console operations and retrieves evidence. `build-host.rdp` is the owner connection file.
-- `tools/build-host/remote/` - build-host-side files: `build-host-README.md`, `console-session.ps1`, `console-switch.ps1`, `deploy-vortex-extension-remote.ps1`, `ft2-game-session.ps1`, `ft2-test-remote.ps1`, `ft2-vortex-remote.ps1`, `ft2-vortex-session.ps1`, `install-bepinex-remote.ps1`, `install-tasks.ps1`, `rdp-watcher.ps1`, `rig-config.ps1`, `sessions.ps1`, `setup-rdp-remote.ps1`. Deploy is flat under the configured RemoteRoot; setup-rdp sends its own remote script.
-- `tools/build-host/tests/` - offline Pester ssh resolution, operation dispatch/adapters, console session and extension-deployment tests. Never deployed.
+- `tools/build-host/remote/` - build-host-side files: `build-host-README.md`, `console-session.ps1`, `console-switch.ps1`, `deploy-pack-remote.ps1`, `deploy-vortex-extension-remote.ps1`, `ft2-game-session.ps1`, `ft2-test-remote.ps1`, `ft2-vortex-remote.ps1`, `ft2-vortex-session.ps1`, `install-bepinex-remote.ps1`, `install-tasks.ps1`, `rdp-watcher.ps1`, `rig-config.ps1`, `sessions.ps1`, `setup-rdp-remote.ps1`. Deploy is flat under the configured RemoteRoot; setup-rdp sends its own remote script.
+- `tools/build-host/tests/` - offline Pester ssh resolution, operation dispatch/adapters, console session, pack-deployment and extension-deployment tests. Never deployed.
 
 The remote adapters pass plain session script/typed-argument data to `console-session.ps1`, which
 owns task-action construction and serialization. The extension deployment command builder stays
@@ -117,6 +117,7 @@ tools/
       build-host-README.md
       console-session.ps1
       console-switch.ps1
+      deploy-pack-remote.ps1
       deploy-vortex-extension-remote.ps1
       ft2-game-session.ps1
       ft2-test-remote.ps1
@@ -136,6 +137,7 @@ tools/
     ssh-tools.ps1
     tests/
       console-session.Tests.ps1
+      deploy-pack.Tests.ps1
       deploy-vortex-extension.Tests.ps1
       operation-adapters.Tests.ps1
       operation-run.Tests.ps1
