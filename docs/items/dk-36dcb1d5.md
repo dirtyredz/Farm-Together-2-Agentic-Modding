@@ -2,8 +2,8 @@
 id: dk-36dcb1d5
 type: task
 created: 2026-11-10
-status: todo
-since: 2026-11-10
+status: done
+since: 2026-12-23
 area: build-host
 priority: P1
 rank: zz
